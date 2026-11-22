@@ -24,7 +24,7 @@ public Plugin myinfo =
 	name 		= "[L4D/L4D2] Button Blocker",
 	author 		= "Skv",
 	description = "Blocking objects that trigger a panic event",
-	version 	= "1.9.2",
+	version 	= "1.9.3",
 	url 		= "https://forums.alliedmods.net/showthread.php?p=2846695#post2846695"
 }
 
@@ -343,7 +343,7 @@ void RemoveAllHammerId()
 
 public void OnEntityCreated(int entity, const char[] classname)
 {
-	if (IsServerEmpty() || !IsGameplayActive() || !g_bPluginEnabled)
+	if (!IsGameplayActive() || !g_bPluginEnabled)
 	{
 		return;
 	}
@@ -490,34 +490,60 @@ public void OnGameplayStart(int stage)
 	{
 		if (FileToKeyValues(hKv, "addons/sourcemod/configs/blocked_buttons.cfg"))
 		{
-			char sMap[PLATFORM_MAX_PATH];
+			char sMap[MAX_NAME_LENGTH];
 			GetCurrentMap(sMap, sizeof(sMap));
 			
-			if (KvJumpToKey(hKv, sMap, false))
+			if (KvGotoFirstSubKey(hKv, true))
 			{
-				char sKey[MAX_NAME_LENGTH];
-				char sValue[MAX_NAME_LENGTH];
+				char sSectionMap[PLATFORM_MAX_PATH];	
+				bool bMatch;
 				
-				if (KvGotoFirstSubKey(hKv, false))
+				do
 				{
-					KvGetSectionName(hKv, sKey, sizeof(sKey));
-					KvGetString(hKv, NULL_STRING, sValue, sizeof(sValue));
+					KvGetSectionName(hKv, sSectionMap, sizeof(sSectionMap));
+					bMatch = false;
 					
-					CheckKey(sKey, sValue);			
-					
-					while (KvGotoNextKey(hKv, false))
+					if (StrContains(sSectionMap, "*") > -1)
 					{
-						if (KvGetDataType(hKv, NULL_STRING) != KvData_None)
+						ReplaceString(sSectionMap, sizeof(sSectionMap), "*", "");
+						
+						if (StrContains(sMap, sSectionMap, false) > -1 ||
+							StrContains(sSectionMap, sMap, false) > -1)
 						{
-							KvGetSectionName(hKv, sKey, sizeof(sKey));
-							KvGetString(hKv, NULL_STRING, sValue, sizeof(sValue));
-							
-							CheckKey(sKey, sValue);	
+							bMatch = true;
 						}
 					}
-					
-					KvGoBack(hKv);
+					else if (StrContains(sSectionMap, sMap, false) > -1)
+					{
+						bMatch = true;
+					}
+															
+					if (bMatch)
+					{
+						char sKey	[MAX_NAME_LENGTH];
+						char sValue	[MAX_NAME_LENGTH];
+						
+						if (KvGotoFirstSubKey(hKv, false))
+						{
+							do
+							{
+								if (KvGetDataType(hKv, NULL_STRING) != KvData_None)
+								{
+									KvGetSectionName(hKv, sKey, sizeof(sKey));
+									KvGetString(hKv, NULL_STRING, sValue, sizeof(sValue));
+									
+									CheckKey(sKey, sValue);
+								}
+							}
+							while (KvGotoNextKey(hKv, false));
+							
+							KvGoBack(hKv);
+						}
+					}
 				}
+				while (KvGotoNextKey(hKv, true));
+				
+				KvRewind(hKv);
 			}
 		}
 		
@@ -1104,7 +1130,7 @@ bool IsInArea(int client, int entity, float distance)
 		
 		return false;
 	}
-		
+	
 	float vecMins[3], vecMaxs[3];
 	
 	GetEntPropVector(entity, Prop_Send, "m_vecMins", vecMins);
