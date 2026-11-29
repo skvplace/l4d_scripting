@@ -547,7 +547,8 @@ int RTimerFire(int i, bool reset = true)
 	}
 	
 	int action;
-	
+	Handle hTimer = gh_timer[i];
+
 	if (IsValidPlugin(gh_plugin[i]) && gh_func[i] != INVALID_FUNCTION)
 	{
 		Handle hFwd = CreateForward(ET_Event, Param_Cell, Param_Cell); 
@@ -567,7 +568,12 @@ int RTimerFire(int i, bool reset = true)
 		RTimerDelete(i);
 		return -1;
 	}
-	
+
+	if (gh_timer[i] != hTimer)
+	{
+		return 4;
+	}
+
 	if ((gi_timer_flags[i] & TIMER_REPEAT) && action != 4 && gf_timer_interval[i] > 0.0)
 	{
 		if (reset)
