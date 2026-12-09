@@ -13,12 +13,12 @@ Return:
     Handle to the timer object.  You do not need to call CloseHandle().
     If the timer could not be created, INVALID_HANDLE will be returned.
 Error:
-    Attempt to create a timer outside of a round.
+    Attempt to create a timer outside of a round or the array size is not sufficient.
 ">
                 <Param name="float interval"/>
                 <Param name="RTimerCallback func"/>
                 <Param name="any data=INVALID_HANDLE"/>
-                <Param name="int flags=0"/>
+                <Param name="int flags = 0"/>
             </Overload>
         </KeyWord>
         <KeyWord name="RTimerDataCreate" func="yes">
@@ -37,12 +37,12 @@ Return:
     Handle to the timer object. You do not need to call CloseHandle().
     If the timer could  not be created, INVALID_HANDLE will be returned.
 Error:
-    Attempt to create a timer outside of a round.
+    Attempt to create a timer outside of a round or the array size is not sufficient.
 ">
                 <Param name="float interval"/>
                 <Param name="RTimerCallback func"/>
                 <Param name="DataPack &datapack"/>
-                <Param name="int flags=0"/>
+                <Param name="int flags = 0"/>
             </Overload>
         </KeyWord>
         <KeyWord name="RTimerIsValid" func="yes">
