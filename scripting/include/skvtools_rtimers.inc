@@ -20,8 +20,8 @@
 
 #define TIMER_FLAG_NO_ROUNDCHANGE   	(1<<10)	/* < Timer will not carry over event round_end */
 #define TIMER_FLAG_NO_MAPTRANSIT   		(1<<11)	/* < Timer will not carry over event map_transition */
-#define TIMER_FLAG_NO_FINALESTART   	(1<<12)	/* < Timer will not carry over event finale_win */
-#define TIMER_FLAG_NO_GAMEPLAY 			(TIMER_FLAG_NO_ROUNDCHANGE | TIMER_FLAG_NO_MAPTRANSIT | TIMER_FLAG_NO_FINALESTART)
+#define TIMER_FLAG_NO_FINALEWIN   		(1<<12)	/* < Timer will not carry over event finale_win */
+#define TIMER_FLAG_NO_GAMEPLAY 			(TIMER_FLAG_NO_ROUNDCHANGE | TIMER_FLAG_NO_MAPTRANSIT | TIMER_FLAG_NO_FINALEWIN)
 
 /**
  * Any of the following prototypes will work for a timed function.
