@@ -230,5 +230,5 @@ Notes:
         </KeyWord>
         <KeyWord name="TIMER_FLAG_NO_ROUNDCHANGE"/>
 		<KeyWord name="TIMER_FLAG_NO_MAPTRANSIT"/>
-		<KeyWord name="TIMER_FLAG_NO_FINALESTART"/>
+		<KeyWord name="TIMER_FLAG_NO_FINALEWIN"/>
 		<KeyWord name="TIMER_FLAG_NO_GAMEPLAY"/>
