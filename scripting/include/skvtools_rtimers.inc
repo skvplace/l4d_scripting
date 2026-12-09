@@ -16,8 +16,12 @@
 
 #endif 
 
-#define RTIMERS_VERSION 				"2.0"
-#define TIMER_FLAG_NO_ROUNDCHANGE   	(1<<10)	/* < Timer will not carry over round */
+#define RTIMERS_VERSION 				"2.2"
+
+#define TIMER_FLAG_NO_ROUNDCHANGE   	(1<<10)	/* < Timer will not carry over event round_end */
+#define TIMER_FLAG_NO_MAPTRANSIT   		(1<<11)	/* < Timer will not carry over event map_transition */
+#define TIMER_FLAG_NO_FINALESTART   	(1<<12)	/* < Timer will not carry over event finale_win */
+#define TIMER_FLAG_NO_GAMEPLAY 			(TIMER_FLAG_NO_ROUNDCHANGE | TIMER_FLAG_NO_MAPTRANSIT | TIMER_FLAG_NO_FINALESTART)
 
 /**
  * Any of the following prototypes will work for a timed function.
@@ -85,7 +89,7 @@ methodmap RTimer
 	 * @return              Handle to the timer object. You do not need to call CloseHandle(). 
 	 *                      If the timer could  not be created, INVALID_HANDLE will be returned.
 	 *
-	 * @error               Attempt to create a timer outside of a round.
+	 * @error               The array size is not sufficient.
 	*/
 	public static Handle Create(float interval, RTimerCallback func, any value = 0, int flags = 0)
 	{
@@ -106,7 +110,7 @@ methodmap RTimer
 	 * @return              Handle to the timer object. You do not need to call CloseHandle(). 
 	 *                      If the timer could  not be created, INVALID_HANDLE will be returned.
 	 *
-	 * @error               Attempt to create a timer outside of a round.
+	 * @error               The array size is not sufficient.
 	*/
 	public static Handle DataCreate(float interval, RTimerCallback func, DataPack &datapack, int flags = 0)
 	{
@@ -283,18 +287,18 @@ methodmap RTimer
  * @return              Handle to the timer object. You do not need to call CloseHandle(). 
  *                      If the timer could  not be created, INVALID_HANDLE will be returned.
  *
- * @error               Attempt to create a timer outside of a round.
+ * @error               The array size is not sufficient.
 */
 
 stock Handle RTimerCreate(float interval, RTimerCallback func, any value = 0, int flags = 0)
 {
-	Handle timer = CreateDataPack();
-	if (CreateRTimer(interval, func, value, flags, RTimerClose, timer, GetMyHandle()))
+	Handle hTimer = CreateDataPack();
+	if (CreateRTimer(interval, func, value, flags, RTimerClose, hTimer, GetMyHandle()))
 	{
-		return timer;
+		return hTimer;
 	}
 	
-	delete timer;
+	delete hTimer;
 	
 	if (flags & TIMER_DATA_HNDL_CLOSE)
 	{
@@ -318,21 +322,21 @@ stock Handle RTimerCreate(float interval, RTimerCallback func, any value = 0, in
  * @return              Handle to the timer object. You do not need to call CloseHandle(). 
  *                      If the timer could  not be created, INVALID_HANDLE will be returned.
  *
- * @error               Attempt to create a timer outside of a round.
+ * @error               The array size is not sufficient.
 */
 stock Handle RTimerDataCreate(float interval, RTimerCallback func, DataPack &datapack, int flags = 0)
 {
 	datapack = CreateDataPack();
 	flags |= TIMER_DATA_HNDL_CLOSE;
 	
-	Handle timer = CreateDataPack();
-	if (CreateRTimer(interval, func, datapack, flags, RTimerClose, timer, GetMyHandle()))
+	Handle hTimer = CreateDataPack();
+	if (CreateRTimer(interval, func, datapack, flags, RTimerClose, hTimer, GetMyHandle()))
 	{
-		return timer;
+		return hTimer;
 	}
 	
 	delete datapack;
-	delete timer;
+	delete hTimer;
 			
 	return null;
 }
@@ -355,9 +359,14 @@ native bool RTimerIsValid(Handle timer);
 */
 stock bool RTimerTrigger(Handle &timer, bool reset = false)
 {
-	if (TriggerRTimer(timer, reset) == 4)
+	int iResult = TriggerRTimer(timer, reset);
+	if (iResult >= 0)
 	{
-		timer = null;
+		if (iResult == view_as<int>(Plugin_Stop))
+		{
+			timer = null;
+		}
+		
 		return true;
 	}
 	
@@ -377,10 +386,10 @@ stock bool RTimerKill(Handle &timer, bool autoClose = false)
 {
 	if (autoClose)
 	{
-		int flags = RTimerGetFlags(timer);
-		flags |= TIMER_DATA_HNDL_CLOSE;
+		int iFlags = RTimerGetFlags(timer);
+		iFlags |= TIMER_DATA_HNDL_CLOSE;
 		
-		RTimerSetFlags(timer, flags);
+		RTimerSetFlags(timer, iFlags);
 	}
 	
 	if (RTimerRemove(timer))
