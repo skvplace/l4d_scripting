@@ -373,7 +373,7 @@ any native_RTimerShift(Handle plugin, int numParams)
 		return false;
 	}
 	
-	g_flFireTime[iD] = GetGameTime() + GetNativeCell(2);
+	g_flFireTime[iD] = GetGameTime() + view_as<float>(GetNativeCell(2));
 							
 	return true;
 }
