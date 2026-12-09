@@ -631,7 +631,7 @@ void Event_map_transition(Handle event, const char[] name, bool dontBroadcast)
 
 void Event_finale_win(Handle event, const char[] name, bool dontBroadcast)
 {
-	Delete_RTimers(TIMER_FLAG_NO_FINALESTART);
+	Delete_RTimers(TIMER_FLAG_NO_FINALEWIN);
 }
 
 public void OnMapEnd()
