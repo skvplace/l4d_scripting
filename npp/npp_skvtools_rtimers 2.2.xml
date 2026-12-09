@@ -68,7 +68,7 @@ Notes:
     and sets it to NULL if the TIMER_REPEAT flag is missing
     or the timed function returned Plugin_Stop.
 ">
-                <Param name="Handle &timer"
+                <Param name="Handle &timer"/>
                 <Param name="bool reset=false"/>
             </Overload>
         </KeyWord>
@@ -157,12 +157,12 @@ Notes:
             <Overload retVal="native int" descr="
 Params:
     timer                   Handle to the timer object.
-	flags                   Flags.
+    flags                   Flags.
 Notes:
     Sets the timer flags.
 ">
                 <Param name="Handle timer"/>
-				<Param name="int flags"/>
+                <Param name="int flags"/>
             </Overload>
         </KeyWord>
         <KeyWord name="RTimerGetValue" func="yes">
@@ -193,7 +193,7 @@ Params:
     timer                   Handle to the timer object.
     seconds                 Number of seconds.
 Notes:
-    Adds a timer interval (for repeating timers, until the next expiration)
+    Adds a timer interval (for repeating timers, until the next expiration).
 Error:
     The added value is less than 0.
 ">
@@ -228,4 +228,7 @@ Notes:
                 <Param name="float seconds"/>
             </Overload>
         </KeyWord>
-		<KeyWord name="TIMER_FLAG_NO_ROUNDCHANGE"/>
+        <KeyWord name="TIMER_FLAG_NO_ROUNDCHANGE"/>
+		<KeyWord name="TIMER_FLAG_NO_MAPTRANSIT"/>
+		<KeyWord name="TIMER_FLAG_NO_FINALESTART"/>
+		<KeyWord name="TIMER_FLAG_NO_GAMEPLAY"/>
