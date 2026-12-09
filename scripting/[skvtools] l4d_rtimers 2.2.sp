@@ -642,7 +642,7 @@ public void OnMapEnd()
 		UnhookSingleEntityOutput(g_iTimerEntity, "OnKilled", OnKilled);
 	}
 	
-	Delete_RTimers(TIMER_FLAG_NO_MAPCHANGE | TIMER_FLAG_NO_GAMEPLAY);
+	Delete_RTimers(TIMER_FLAG_NO_MAPCHANGE | TIMER_FLAG_ROUND_ONLY);
 	
 	g_iTimerEntity = -1;
 	
