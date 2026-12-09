@@ -90,7 +90,7 @@ methodmap RTimer
 	 * @return              Handle to the timer object. You do not need to call CloseHandle(). 
 	 *                      If the timer could  not be created, INVALID_HANDLE will be returned.
 	 *
-	 * @error               The array size is not sufficient.
+	 * @error               Attempt to create a timer outside of a round or the array size is not sufficient.
 	*/
 	public static Handle Create(float interval, RTimerCallback func, any value = 0, int flags = 0)
 	{
@@ -111,7 +111,7 @@ methodmap RTimer
 	 * @return              Handle to the timer object. You do not need to call CloseHandle(). 
 	 *                      If the timer could  not be created, INVALID_HANDLE will be returned.
 	 *
-	 * @error               The array size is not sufficient.
+	 * @error               Attempt to create a timer outside of a round or the array size is not sufficient.
 	*/
 	public static Handle DataCreate(float interval, RTimerCallback func, DataPack &datapack, int flags = 0)
 	{
@@ -288,7 +288,7 @@ methodmap RTimer
  * @return              Handle to the timer object. You do not need to call CloseHandle(). 
  *                      If the timer could  not be created, INVALID_HANDLE will be returned.
  *
- * @error               The array size is not sufficient.
+ * @error               Attempt to create a timer outside of a round or the array size is not sufficient.
 */
 
 stock Handle RTimerCreate(float interval, RTimerCallback func, any value = 0, int flags = 0)
@@ -323,7 +323,7 @@ stock Handle RTimerCreate(float interval, RTimerCallback func, any value = 0, in
  * @return              Handle to the timer object. You do not need to call CloseHandle(). 
  *                      If the timer could  not be created, INVALID_HANDLE will be returned.
  *
- * @error               The array size is not sufficient.
+ * @error               Attempt to create a timer outside of a round or the array size is not sufficient.
 */
 stock Handle RTimerDataCreate(float interval, RTimerCallback func, DataPack &datapack, int flags = 0)
 {
