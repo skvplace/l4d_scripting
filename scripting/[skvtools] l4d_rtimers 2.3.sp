@@ -22,7 +22,7 @@ public Plugin myinfo =
 	name 		= "[skvtools] l4d_rtimers",
 	author 		= "Skv",
 	description = "Creates and manages timers that are active only during round",
-	version 	= "2.2",
+	version 	= "2.3",
 	url 		= "https://forums.alliedmods.net/showthread.php?p=2842880#post2842880"
 }
 
@@ -54,6 +54,9 @@ int 		g_iTimerEntity;
 int 		g_iCount;
 int 		g_iCountFree;
 int 		g_iFree						[MAX_RTIMERS + 1];
+
+bool 		g_bInFire;
+bool 		g_bNeedCompact;
 
 public APLRes AskPluginLoad2(Handle plugin, bool late, char[] error, int err_max)
 {
@@ -373,7 +376,7 @@ any native_RTimerShift(Handle plugin, int numParams)
 		return false;
 	}
 	
-	g_flFireTime[iD] = GetGameTime() + view_as<float>(GetNativeCell(2));
+	g_flFireTime[iD] = GetGameTime() + view_as<float>(GetNativeCell(2)) - 0.001;
 							
 	return true;
 }
@@ -549,6 +552,14 @@ void OnTimer(char [] output, int timer, int activator, float delay)
 			}
 		}
 	}
+	
+	g_bInFire = false;
+	
+	if (g_bNeedCompact)
+	{
+		g_bNeedCompact = false;
+		RTimers_Optim();
+	}
 }
 
 int RTimerFire(int iD, bool reset = true)
@@ -575,7 +586,8 @@ int RTimerFire(int iD, bool reset = true)
 		return -1;
 	}
 	
-	if (g_hTimer[iD] != hTimer)
+	iD = RTimerGetId(hTimer);
+	if (!iD)
 	{
 		return view_as<int>(Plugin_Stop);
 	}
@@ -670,81 +682,93 @@ public void OnMapEnd()
 
 void Delete_RTimers(int flags)
 {
-	for (int iD = 1; iD <= g_iCount; iD ++)
+	for (int i = 1; i <= g_iCount; i++)
 	{
-		if (!flags)
+		if (g_hTimer[i] != null)
 		{
-			RTimerDelete(iD);
+			if (!flags || (g_iFlags[i] & flags))
+			{
+				RTimerDelete(i);
+			}
 		}
-		else if (g_iFlags[iD] & flags)
-		{
-			RTimerDelete(iD);
-		}
-	}
-	
-	g_iCountFree = 0;
-	
-	for (int iD = 1; iD <= MAX_RTIMERS; iD ++)
-	{
-		g_iFree[iD] = 0;
 	}
 	
 	if (!flags)
 	{
 		g_iCount = 0;
+		g_iCountFree = 0;
 		
 		g_bErrorCreate = false;
 		g_bErrorDelete = false;
+		g_bNeedCompact = false;
 		
-		for (int iD = 1; iD <= MAX_RTIMERS; iD ++)
+		for (int i = 1; i <= MAX_RTIMERS; i++)
 		{
-			RTimerClearId(iD, false);
+			g_iFree[i] = 0;
+			RTimerClearId(i, false);
 		}
 		
 		return;
 	}
 	
+	if (g_bInFire)
+	{
+		g_bNeedCompact = true;
+		return;
+	}
+	
+	RTimers_Optim();
+}
+
+void RTimers_Optim()
+{
+	g_iCountFree = 0;
+	
+	for (int i = 1; i <= MAX_RTIMERS; i++)
+	{
+		g_iFree[i] = 0;
+	}
+	
 	int iTimerID[MAX_RTIMERS + 1];
 	int iSize;
 	
-	for (int iD = 1; iD <= g_iCount; iD ++)
+	for (int i = 1; i <= g_iCount; i++)
 	{
-		if (g_hTimer[iD] != null)
+		if (g_hTimer[i] != null)
 		{
-			iSize ++;
-			iTimerID[iSize] = iD;
+			iSize++;
+			iTimerID[iSize] = i;
 		}
 	}
 	
 	g_iCount = iSize;
 	
-	int ref;
+	int iRef;
 	
-	for (int iD = 1; iD <= g_iCount; iD ++)
+	for (int i = 1; i <= g_iCount; i++)
 	{
-		ref = iTimerID[iD];
+		iRef = iTimerID[i];
 		
-		if (iD != ref)
+		if (i != iRef)
 		{
-			g_hTimer		[iD] = g_hTimer		[ref];
-		
-			g_hPlugin		[iD] = g_hPlugin	[ref];
-			g_Func			[iD] = g_Func		[ref];
-			g_FuncClose 	[iD] = g_FuncClose	[ref];
+			g_hTimer		[i] = g_hTimer		[iRef];
+			g_hPlugin		[i] = g_hPlugin		[iRef];
+			g_Func			[i] = g_Func		[iRef];
+			g_FuncClose 	[i] = g_FuncClose	[iRef];
 			
-			g_flCreateTime	[iD] = g_flCreateTime[ref];
-			g_flFireTime	[iD] = g_flFireTime	[ref];
-			g_flInterval	[iD] = g_flInterval	[ref];
+			g_flCreateTime	[i] = g_flCreateTime[iRef];
+			g_flFireTime	[i] = g_flFireTime	[iRef];
+			g_flInterval	[i] = g_flInterval	[iRef];
 			
-			g_aValue		[iD] = g_aValue[ref];
-			g_iFlags		[iD] = g_iFlags[ref];
-			g_iPause		[iD] = g_iPause[ref];
+			g_aValue		[i] = g_aValue		[iRef];
+			g_iFlags		[i] = g_iFlags		[iRef];
+			g_iPause		[i] = g_iPause		[iRef];
 						
-			RTimerClearId(ref, false);
+			RTimerClearId(iRef, false);
 		}
 	}
 	
-	g_iCount ++;
+	g_iCount++;
 	
 	if (g_iCount > MAX_RTIMERS)
 	{
@@ -753,7 +777,7 @@ void Delete_RTimers(int flags)
 		if (!g_bErrorDelete)
 		{
 			ServerCommand("sm_dump_handles addons/sourcemod/logs/error_deletertimer.txt");
-			LogError("\"Delete_RTimers: The array size is not sufficient, MAX_RTIMERS must be at least %d\"", g_iCount);
+			LogError("\"Compact_RTimers: The array size is not sufficient, MAX_RTIMERS must be at least %d\"", g_iCount);
 						
 			g_bErrorDelete = true;
 		}
