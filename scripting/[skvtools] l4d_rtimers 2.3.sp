@@ -777,7 +777,7 @@ void RTimers_Optim()
 		if (!g_bErrorDelete)
 		{
 			ServerCommand("sm_dump_handles addons/sourcemod/logs/error_deletertimer.txt");
-			LogError("\"Compact_RTimers: The array size is not sufficient, MAX_RTIMERS must be at least %d\"", g_iCount);
+			LogError("\"RTimers_Optim: The array size is not sufficient, MAX_RTIMERS must be at least %d\"", g_iCount);
 						
 			g_bErrorDelete = true;
 		}
