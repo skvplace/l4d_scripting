@@ -24,7 +24,7 @@ public Plugin myinfo =
 	name 		= "[L4D/L4D2] Button Blocker",
 	author 		= "Skv",
 	description = "Blocking objects that trigger a panic event",
-	version 	= "1.9.3",
+	version 	= "1.9.4",
 	url 		= "https://forums.alliedmods.net/showthread.php?p=2846695#post2846695"
 }
 
@@ -50,19 +50,28 @@ ConVar 	g_cPercentUnLock;
 ConVar 	g_cPercentUnLockBot;
 ConVar 	g_cPluginEnabled;
 ConVar 	g_cPluginGamemode;
-
 ConVar 	g_cAdminUnlock;
 ConVar 	g_cAdminWait;
+ConVar 	g_cGameMode;
 
+float 	g_flDistanceLock;
+float 	g_flDistanceDoors;
+float 	g_flDistancePhysics;
+float 	g_flMessageDistance;
+float 	g_flMessageInterval;
+int 	g_iPercentUnLock;
+bool 	g_bPercentUnLockBot;
+bool 	g_bAdminUnlock;
+bool 	g_bAdminWait;
 bool 	g_bPluginEnabled;
 
 char 	g_sClassname[][] =
 {
-	"func_button",
-	"prop_door_rotating",
-	"trigger",
-	"prop_physics",
-	"func_breakable"
+		"func_button",
+		"prop_door_rotating",
+		"trigger",
+		"prop_physics",
+		"func_breakable"
 };
 
 bool IsValidClassname(const char [] classname)
@@ -106,37 +115,30 @@ public void OnPluginStart()
 	
 	g_cPluginEnabled		= CreateConVar("bb_plugin_enabled", 		"1", 		"Enables plugin", _, true, 0.0, true, 1.0);
 	g_cPluginGamemode 		= CreateConVar("bb_plugin_gamemode", 		"coop, realism, mutation", "Set supported game modes");
-		
-	SetConVarFlags(g_cDistanceLock, 		GetConVarFlags(g_cDistanceLock) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cDistanceDoors, 		GetConVarFlags(g_cDistanceDoors) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cDistancePhysics, 		GetConVarFlags(g_cDistancePhysics) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cMessageDistance, 		GetConVarFlags(g_cMessageDistance) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cMessageInterval, 		GetConVarFlags(g_cMessageInterval) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cPercentUnLock, 		GetConVarFlags(g_cPercentUnLock) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cPercentUnLockBot, 	GetConVarFlags(g_cPercentUnLockBot) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cAdminUnlock, 			GetConVarFlags(g_cAdminUnlock) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cAdminWait, 			GetConVarFlags(g_cAdminWait) & ~FCVAR_NOTIFY);
 	
-	SetConVarFlags(g_cPluginEnabled, 		GetConVarFlags(g_cPluginEnabled) & ~FCVAR_NOTIFY);
-	SetConVarFlags(g_cPluginGamemode, 		GetConVarFlags(g_cPluginGamemode) & ~FCVAR_NOTIFY);
+	g_cGameMode				= FindConVar("mp_gamemode");
+	
+	SetupConVar(g_cDistanceLock);
+	SetupConVar(g_cDistanceDoors);
+	SetupConVar(g_cDistancePhysics);
+	SetupConVar(g_cMessageDistance);
+	SetupConVar(g_cMessageInterval);
+	SetupConVar(g_cPercentUnLock);
+	SetupConVar(g_cPercentUnLockBot);
+	SetupConVar(g_cAdminUnlock);
+	SetupConVar(g_cAdminWait);
+	SetupConVar(g_cPluginEnabled);
+	SetupConVar(g_cPluginGamemode);
+	
+	if (g_cGameMode != null)
+	{
+		g_cGameMode.AddChangeHook(OnConVarChanged);
+	}
 	
 	LoadTranslations("button_blocker.phrases");
 	AutoExecConfig(true, "button_blocker");
 	
-	g_bPluginEnabled = GetConVarBool(g_cPluginEnabled);
-	
-	if (g_bPluginEnabled)
-	{
-		char sGamemodeSupported[PLATFORM_MAX_PATH];
-		GetConVarString(g_cPluginGamemode, sGamemodeSupported, sizeof(sGamemodeSupported));
-		
-		char sGamemode[MAX_NAME_LENGTH];
-		GetConVarString(FindConVar("mp_gamemode"), sGamemode, sizeof(sGamemode));
-		if (StrContains(sGamemodeSupported, sGamemode) == -1)
-		{
-			g_bPluginEnabled = false;
-		}
-	}
+	UpdateConVars();
 }
 
 public void OnAllPluginsLoaded()
@@ -147,28 +149,48 @@ public void OnAllPluginsLoaded()
 	}
 }
 
-public void OnMapInit(const char[] mapName)
+void SetupConVar(ConVar cv)
 {
-	g_bPluginEnabled = GetConVarBool(g_cPluginEnabled);
-	
-	if (g_bPluginEnabled)
+	cv.Flags &= ~FCVAR_NOTIFY;
+	cv.AddChangeHook(OnConVarChanged);
+}
+
+void OnConVarChanged(ConVar convar, const char[] oldValue, const char[] newValue)
+{
+	UpdateConVars();
+}
+
+void UpdateConVars()
+{
+	g_flDistanceLock 	= g_cDistanceLock.FloatValue;
+	g_flDistanceDoors 	= g_cDistanceDoors.FloatValue;
+	g_flDistancePhysics = g_cDistancePhysics.FloatValue;
+	g_flMessageDistance = g_cMessageDistance.FloatValue;
+	g_flMessageInterval = g_cMessageInterval.FloatValue;
+	g_iPercentUnLock 	= g_cPercentUnLock.IntValue;
+	g_bPercentUnLockBot = g_cPercentUnLockBot.BoolValue;
+	g_bAdminUnlock 		= g_cAdminUnlock.BoolValue;
+	g_bAdminWait 		= g_cAdminWait.BoolValue;
+	g_bPluginEnabled 	= g_cPluginEnabled.BoolValue;
+
+	if (g_bPluginEnabled && g_cGameMode != null)
 	{
-		char sGamemodeSupported[MAX_NAME_LENGTH];
-		GetConVarString(g_cPluginGamemode, sGamemodeSupported, sizeof(sGamemodeSupported));
+		char sGamemodeSupported[PLATFORM_MAX_PATH];
+		g_cPluginGamemode.GetString(sGamemodeSupported, sizeof(sGamemodeSupported));
 		
 		char sGamemode[MAX_NAME_LENGTH];
-		GetConVarString(FindConVar("mp_gamemode"), sGamemode, sizeof(sGamemode));
-			
+		g_cGameMode.GetString(sGamemode, sizeof(sGamemode));
+		
 		if (StrContains(sGamemodeSupported, sGamemode) == -1)
 		{
 			g_bPluginEnabled = false;
-			LogMessage("The plugin is disabled because mp_gamemode is not supported!");
 		}
 	}
-	else
-	{
-		LogMessage("The plugin is disabled because bb_plugin_enabled = 0!");
-	}
+}
+
+public void OnMapInit(const char[] mapName)
+{
+	UpdateConVars();
 	
 	if (!g_bPluginEnabled)
 	{
@@ -389,7 +411,7 @@ void OnEntitySpawned(Handle timer, int entity)
 		
 		LogMessage("OnEntitySpawned: force lock hammerid %d, class \"%s\", name \"%s\"", iHammerid, sClassname, sName);
 		
-		RTimerCreate(1.0, OnTrigger, EntIndexToEntRef(entity), TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+		RTimerCreate(1.0, OnTrigger, EntIndexToEntRef(entity), TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 	}
 	
 	DeleteTimerSlot(timer);
@@ -458,20 +480,7 @@ public void OnGameplayStart(int stage)
 		return;
 	}
 	
-	g_bPluginEnabled = GetConVarBool(g_cPluginEnabled);
-	
-	if (g_bPluginEnabled)
-	{
-		char sGamemodeSupported[PLATFORM_MAX_PATH];
-		GetConVarString(g_cPluginGamemode, sGamemodeSupported, sizeof(sGamemodeSupported));
-		
-		char sGamemode[MAX_NAME_LENGTH];
-		GetConVarString(FindConVar("mp_gamemode"), sGamemode, sizeof(sGamemode));
-		if (StrContains(sGamemodeSupported, sGamemode) == -1)
-		{
-			g_bPluginEnabled = false;
-		}
-	}
+	UpdateConVars();
 	
 	if (!g_bPluginEnabled)
 	{
@@ -569,7 +578,7 @@ public void OnGameplayStart(int stage)
 					
 					LogMessage("OnGameplayStart: force lock hammerid %d, class \"%s\", name \"%s\"", g_iHammerid[i], sClassname, sName);
 					
-					RTimerCreate(1.0, OnTrigger, EntIndexToEntRef(iEntity), TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+					RTimerCreate(1.0, OnTrigger, EntIndexToEntRef(iEntity), TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 				}
 			}
 		}
@@ -678,22 +687,24 @@ bool LockEntity(int iEntity)
 				
 	if (StrContains(sClassname, "func_button") > -1)
 	{
-		InputEntity(iEntity, "Lock");
+		AcceptEntityInput(iEntity, "Lock");
 	}
 	else if (StrContains(sClassname, "trigger", false) > -1)
 	{
 		Blocker_Spawn(iEntity);
-		InputEntity(iEntity, "Disable");
+		AcceptEntityInput(iEntity, "Disable");
 	}
 	else if (StrContains(sClassname, "prop_physics", false) > -1 || !strcmp(sClassname, "func_breakable"))
 	{
 		if (strlen(sName))
 		{
+			SetEntProp(iEntity, Prop_Data, "m_iMaxHealth", 50000);
 			InputTarget(sName, "SetHealth", "50000");
 		}
 		else
 		{
-			InputEntity(iEntity, "SetHealth", "50000");
+			SetEntProp(iEntity, Prop_Data, "m_iMaxHealth", 50000);
+			SetEntityHealth(iEntity, 50000);
 		}
 	}
 	else if (!strcmp(sClassname, "prop_door_rotating"))
@@ -704,7 +715,7 @@ bool LockEntity(int iEntity)
 		}
 		else
 		{
-			InputEntity(iEntity, "Lock");
+			AcceptEntityInput(iEntity, "Lock");
 		}
 	}
 	else
@@ -795,7 +806,7 @@ Action OnTrigger(Handle timer, int ref)
 		}
 		else
 		{
-			flMessageDistance = GetConVarFloat(g_cMessageDistance);
+			flMessageDistance = g_flMessageDistance;
 		}
 		
 		if (!flMessageDistance)
@@ -809,15 +820,15 @@ Action OnTrigger(Handle timer, int ref)
 			{
 				if (!strcmp(sClassname, "prop_door_rotating"))
 				{
-					flMessageDistance = GetConVarFloat(g_cDistanceDoors);
+					flMessageDistance = g_flDistanceDoors;
 				}
 				else if (StrContains(sClassname, "prop_physics", false) > -1)
 				{
-					flMessageDistance = GetConVarFloat(g_cDistancePhysics);
+					flMessageDistance = g_flDistancePhysics;
 				}
 				else
 				{
-					flMessageDistance = GetConVarFloat(g_cDistanceLock);
+					flMessageDistance = g_flDistanceLock;
 				}
 			}
 		}
@@ -842,7 +853,7 @@ Action OnTrigger(Handle timer, int ref)
 	
 	if (StrContains(sClassname, "func_button") > -1)
 	{
-		InputEntity(iEntity, "UnLock");
+		AcceptEntityInput(iEntity, "UnLock");
 	}
 	else if (StrContains(sClassname, "trigger", false) > -1)
 	{
@@ -851,12 +862,12 @@ Action OnTrigger(Handle timer, int ref)
 		{
 			if (iEntity == GetEntPropEnt(i, Prop_Data, "m_hOwnerEntity"))
 			{
-				InputKill(i);
+				AcceptEntityInput(i, "Kill");
 				break;
 			}
 		}
 		
-		InputEntity(iEntity, "Enable");
+		AcceptEntityInput(iEntity, "Enable");
 	}
 	else if (StrContains(sClassname, "prop_physics", false) > -1 || !strcmp(sClassname, "func_breakable"))
 	{
@@ -866,7 +877,7 @@ Action OnTrigger(Handle timer, int ref)
 		}
 		else
 		{
-			InputEntity(iEntity, "SetHealth", "1");
+			SetEntityHealth(iEntity, 1);
 		}
 	}
 	else if (!strcmp(sClassname, "prop_door_rotating"))
@@ -877,7 +888,7 @@ Action OnTrigger(Handle timer, int ref)
 		}
 		else
 		{
-			InputEntity(iEntity, "UnLock");
+			AcceptEntityInput(iEntity, "UnLock");
 		}
 	}
 	else
@@ -936,8 +947,12 @@ int Blocker_Spawn(int trigger)
 	FormatEx(sBlockerName, sizeof(sBlockerName), "%s_%d", NAME_BLOCKER, iBlocker);
 	DispatchKeyValue(iBlocker, "targetname", sBlockerName);
 	
-	InputEntityTarget(trigger, "OnKilled", sBlockerName, "Kill");
+	char temp[PLATFORM_MAX_PATH];
+	Format(temp, sizeof(temp), "OnKilled %s:Kill:::-1", sBlockerName);
 	
+	SetVariantString(temp);
+	AcceptEntityInput(trigger, "AddOutput");
+		
 	DispatchKeyValueVector(iBlocker, "origin", vecPosSpawn);
 	DispatchKeyValueVector(iBlocker, "mins", vecMins);
 	DispatchKeyValueVector(iBlocker, "maxs", vecMaxs);
@@ -962,19 +977,18 @@ bool IsAllSurvivorNear(int entity)
 		
 	float 	vecEyepos[3];
 	
-	float 	flDistanceLock 		= GetConVarFloat(g_cDistanceLock);
-	bool 	bPercentUnLockBot 	= GetConVarBool(g_cPercentUnLockBot);
-	
+	float 	flDistanceLock 		= g_flDistanceLock;
+		
 	char sClassname[MAX_NAME_LENGTH];
 	GetEntityClassname(entity, sClassname, sizeof(sClassname));
 	
 	if (!strcmp(sClassname, "prop_door_rotating"))
 	{
-		flDistanceLock = GetConVarFloat(g_cDistanceDoors);
+		flDistanceLock = g_flDistanceDoors;
 	}
 	else if (StrContains(sClassname, "prop_physics", false) > -1)
 	{
-		flDistanceLock = GetConVarFloat(g_cDistancePhysics);
+		flDistanceLock = g_flDistancePhysics;
 	}
 		
 	int iDist = GetDistanceLock(GetEntProp(entity, Prop_Data, "m_iHammerID"));
@@ -997,7 +1011,7 @@ bool IsAllSurvivorNear(int entity)
 				iAdminCount ++;
 			}
 			
-			if (bPercentUnLockBot && IsFakeClient(i) || !IsFakeClient(i))
+			if (g_bPercentUnLockBot && IsFakeClient(i) || !IsFakeClient(i))
 			{
 				iAlive ++;
 				GetClientEyePosition(i, vecEyepos);
@@ -1017,19 +1031,19 @@ bool IsAllSurvivorNear(int entity)
 	
 	if (iAdminCount)
 	{
-		if (GetConVarBool(g_cAdminWait) && !iAdminNear)
+		if (g_bAdminWait && !iAdminNear)
 		{
 			return false;
 		}
 		
-		if (GetConVarBool(g_cAdminUnlock) && iAdminNear)
+		if (g_bAdminUnlock && iAdminNear)
 		{
 			return true;
 		}
 	}
 	
 	int iPercent = RoundFloat(float(iNear) / float(iAlive) * 100.0);
-	if (iPercent < GetConVarInt(g_cPercentUnLock))
+	if (iPercent < g_iPercentUnLock)
 	{
 		return false;
 	}
@@ -1257,13 +1271,12 @@ void Message_Print(int client, char[] message)
 		return;
 	}
 	
-	float flMessageInterval = GetConVarFloat(g_cMessageInterval);
-	if (flMessageInterval <= 0.0)
+	if (g_flMessageInterval <= 0.0)
 	{
 		return;
 	}
 	
-	RTimerCreate(flMessageInterval, Message_Enable, iSurvivorId, TIMER_FLAG_NO_ROUNDCHANGE);
+	RTimerCreate(g_flMessageInterval, Message_Enable, iSurvivorId, TIMER_FLAG_ROUND_ONLY);
 	
 	g_bMessage[iSurvivorId] = false;
 	
@@ -1282,13 +1295,12 @@ void MessageAll_Print()
 		return;
 	}
 	
-	float flMessageInterval = GetConVarFloat(g_cMessageInterval);
-	if (flMessageInterval <= 0.0)
+	if (g_flMessageInterval <= 0.0)
 	{
 		return;
 	}
 	
-	RTimerCreate(flMessageInterval, MessageAll_Enable, _, TIMER_FLAG_NO_ROUNDCHANGE);
+	RTimerCreate(g_flMessageInterval, MessageAll_Enable, _, TIMER_FLAG_ROUND_ONLY);
 	
 	g_bMessageAll = false;
 	
@@ -1379,127 +1391,6 @@ void InputTarget(char [] targetname, char [] input, char [] value = "", float de
 	AcceptEntityInput(entity, "Kill");
 }
 
-/**
- * Посылает на сущность действие от другой сущности
- *
- * entity 			- сущность для передачи последовательности действий
- * output 			- название действия на сущность
- * targetname 		- имя другой сущности на которую хотим подействовать
- * input 			- название действия на другую сущность
- * value 			- значение действия (например 1, если на свет передается brightness 1)
- * time_start 		- кол-во секунд, через которое запускается действие на другую сущность
- * time_life 		- кол-во секунд, через которое удаляется другая сущность, если 0 - то не удаляется
-*/
-void InputEntityTarget(int entity, char[] output, char[] targetname, char[] input, char[] value = "", float time_start = 0.0, float time_life = -1.0)
-{
-	if (!IsEntityValid(entity))
-	{
-		return;
-	}
-	
-	char temp[PLATFORM_MAX_PATH];
-	Format(temp, sizeof(temp), "%s %s:%s:%s:%f:-1", output, targetname, input, value, time_start);
-	
-	SetVariantString(temp);
-	AcceptEntityInput(entity, "AddOutput");
-	
-	if (time_life < 0.0)
-	{
-		return;
-	}
-	
-	Format(temp, sizeof(temp), "%s %s:Kill::%f:-1", output, targetname, time_start + time_life);
-	
-	SetVariantString(temp);
-	AcceptEntityInput(entity, "AddOutput");
-}
-
-/**
- * Посылает на сущность действие с регулируемым интервалом
- *
- * entity 			- сущность для передачи последовательности действий
- * input 			- название действия
- * value 			- значение действия (например 1, если на свет передается brightness 1)
- * time_start 		- кол-во секунд, через которое запускается действие
- * time_life 		- кол-во секунд, через которое удаляется сущность, если 0 - то не удаляется
-*/
-void InputEntity(int entity, char[] input, char[] value = "", float time_start = 0.0, float time_life = 0.0)
-{
-	if (!IsEntityValid(entity))
-	{
-		return;
-	}
-		
-	if (!strcmp(input, "Kill") && time_life >= 0)
-	{
-		InputKill(entity, time_life);
-	}
-	else
-	{
-		if (strlen(value) < 1 && time_start == 0.0 && time_life == 0)
-		{
-			AcceptEntityInput(entity, input);
-		}
-		else
-		{
-			char temp[PLATFORM_MAX_PATH];
-			Format(temp, sizeof(temp), "OnUser1 !self:%s:%s:%f:-1", input, value, time_start);
-				
-			SetVariantString(temp);
-			AcceptEntityInput(entity, "AddOutput");
-			AcceptEntityInput(entity, "FireUser1");
-		
-			if (time_life > 0)
-			{
-				InputKill(entity, time_start + time_life);
-			}
-		}
-	}	
-}
-
-/**
- * Удаляет сущность через интервал НЕ УДАЛЯЮТСЯ СУЩНОСТИ МЕНЬШЕ ЧЕМ MaxClients
- *
- * entity 			- сущность, которая удаляется
- * time 			- кол-во секунд, через которое удаляется
-*/
-void InputKill(int entity, float time = 0.0)
-{
-	if (!IsEntityValid(entity) || (entity >= 0 && entity <= MaxClients)) {return;}
-	
-	if (time == 0.0)
-	{
-		if (HasEntProp(entity, Prop_Data, "m_pParent"))
-		{
-			if (IsEntityValid(GetEntPropEnt(entity, Prop_Data, "m_pParent")))
-			{
-				AcceptEntityInput(entity, "ClearParent");
-			}
-		}
-		
-		AcceptEntityInput(entity, "Kill");
-	}
-	else if (time > 0.0)
-	{
-		static char temp[PLATFORM_MAX_PATH];
-		
-		if (HasEntProp(entity, Prop_Data, "m_pParent"))
-		{
-			if (IsEntityValid(GetEntPropEnt(entity, Prop_Data, "m_pParent")))
-			{
-				Format(temp, sizeof(temp), "OnUser4 !self:ClearParent::%f:-1", time);
-				SetVariantString(temp);
-				AcceptEntityInput(entity, "AddOutput");
-			}
-		}
-		
-		Format(temp, sizeof(temp), "OnUser4 !self:Kill::%f:-1", time);
-		SetVariantString(temp);
-		AcceptEntityInput(entity, "AddOutput");
-	
-		AcceptEntityInput(entity, "FireUser4");
-	}
-}
 
 /**
  * Проверяет клиента команды 2
