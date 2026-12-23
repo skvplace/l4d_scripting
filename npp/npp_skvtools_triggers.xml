@@ -1,0 +1,55 @@
+        <KeyWord name="HookSingleTriggerOutput" func="yes">
+            <Overload retVal="native void" descr="
+Params:
+    entity                  The entity on which to add a hook.
+    output                  The output name to hook.
+    callback                An EntityOutput function pointer.
+    once                    Only fire this hook once and then remove itself.
+Notes:
+    Add an entity output hook on a single entity instance
+Error:
+    Invalid Entity index, unsupported flags, invalid output, 
+    Invalid entireteam in OnEntireTeamStartTouch and OnEntireTeamEndTouch outputs.
+Return:
+    True on success, false if no valid hook was found.
+">
+                <Param name="int entity"/>
+                <Param name="char[] output"/>
+                <Param name="EntityOutput callback"/>
+                <Param name="bool once = false"/>
+            </Overload>
+        </KeyWord>
+        <KeyWord name="UnhookSingleTriggerOutput" func="yes">
+            <Overload retVal="native bool" descr="
+Params:
+    entity                  The entity on which to remove the hook.
+    output                  The output name to hook.
+    callback                An EntityOutput function pointer.
+Notes:
+    Remove a single entity output hook.
+Error:
+    Invalid Entity index.
+Return:
+    True on success, false if no valid hook was found.
+">
+                <Param name="int entity"/>
+                <Param name="char[] output"/>
+                <Param name="EntityOutput callback"/>
+            </Overload>
+        </KeyWord>
+        <KeyWord name="GetTriggerTouchPos" func="yes">
+            <Overload retVal="native bool" descr="
+Params:
+    entity                  The trigger entity index.
+    pos                     Vector buffer to store the touch coordinates..
+Notes:
+    Retrieves the last touch world coordinates of a trigger.
+Error:
+    Invalid Entity index.
+Return:
+    True on success, false if the trigger has no active data.
+">
+                <Param name="int entity"/>
+                <Param name="float pos[3]"/>
+            </Overload>
+        </KeyWord>
