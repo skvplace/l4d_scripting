@@ -5,7 +5,7 @@
 
 #define _skvtools_triggers_included
 
-#define TRIGGERS_VERSION                 "2.4"
+#define TRIGGERS_VERSION                 "2.6"
 
 methodmap TriggerHook
 {
