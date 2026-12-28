@@ -975,7 +975,7 @@ int Blocker_Spawn(int trigger)
 	DispatchKeyValue(iBlocker, "targetname", sBlockerName);
 	
 	char temp[PLATFORM_MAX_PATH];
-	Format(temp, sizeof(temp), "OnKilled %s:Kill:::-1", sBlockerName);
+	Format(temp, sizeof(temp), "OnKilled %s:Kill::0.0:-1", sBlockerName);
 	
 	SetVariantString(temp);
 	AcceptEntityInput(trigger, "AddOutput");
