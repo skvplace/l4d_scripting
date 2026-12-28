@@ -4,7 +4,9 @@
  * Creates an alternative handler for trigger outputs.
  * ========================================================================
  *
- * This program is free software; you can redistribute it and/or modify it.
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, version 3.0, as published by the
+ * Free Software Foundation.
  *
  * This small plugin provides an alternative way to handle trigger outputs (trigger_multiple, 
  * trigger_once, etc.) by checking bounding volume intersections in OnGameFrame, reducing the 
