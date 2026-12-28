@@ -6,7 +6,41 @@
  *
  * This program is free software; you can redistribute it and/or modify it.
  *
-**/
+ * This small plugin provides an alternative way to handle trigger outputs (trigger_multiple, 
+ * trigger_once, etc.) by checking bounding volume intersections in OnGameFrame, reducing the 
+ * minimum reaction time down to 0.01 seconds. It has no external dependencies beyond the standard 
+ * SourceMod 1.12 API.
+ * 
+ * In Left 4 Dead, stock triggers reset and re-fire outputs for all players every time a bot 
+ * (Survivor or Infected) spawns, regardless of whether it spawned inside the volume or not. 
+ * As a result, players currently touching the trigger fire false outputs that trigger hooks. 
+ * This was the main reason for creating this plugin. Additionally, stock trigger volumes cannot be rotated.
+ * 
+ * This plugin ignores bot spawns, supports complex brush shapes (such as C-shaped triggers, 
+ * thanks to [url=https://forums.alliedmods.net/member.php?u=149879]@gvazdas[/url]) as well 
+ * as custom rotated boxes on all axes (m_angRotation), and emulates standard stock trigger 
+ * behavior—including m_iEntireTeam (0, 2, 3) checks, m_flWait cooldowns, m_bDisabled states, 
+ * allowincap and allowghost parameters, and entity filters (filter_activator_team, 
+ * filter_activator_name, filter_activator_class, and filter_multi with Negate support).
+ * 
+ * Callbacks are invoked independently without triggering stock Hammer I/O (FireEntityOutput), 
+ * preventing duplicate map outputs or conflicts with standard HookSingleEntityOutput hooks. 
+ * It also supports Action return values, allowing callbacks to return Plugin_Handled or Plugin_Stop 
+ * to stop further hook propagation for that output.
+ * 
+ * Supported Outputs:
+ * - OnStartTouch
+ * - OnStartTouchAll
+ * - OnTrigger
+ * - OnEndTouch
+ * - OnEndTouchAll
+ * - OnEntireTeamStartTouch
+ * - OnEntireTeamEndTouch
+ * 
+ * Usage is as close as possible to the standard SourceMod API, utilizing the stock EntityOutput 
+ * typesettwo functions for hooking — HookSingleTriggerOutput and UnhookSingleTriggerOutput — and one 
+ * function for retrieving the coordinates of a touch event, GetTriggerTouchPos.
+ **/
 
 #pragma semicolon 1
 #pragma newdecls required
