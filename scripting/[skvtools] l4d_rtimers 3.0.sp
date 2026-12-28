@@ -1,12 +1,58 @@
 /**
  * ========================================================================
  * Plugin [skvtools] l4d_rtimers
- * The plugin creates and manages timers that are active only during gameplay (round).
+ * This plugin creates and manages timers linked to the in-game time GetGameTime via per-frame 
+ * processing in OnGameFrame.
  * All Left 4 Dead and Left 4 Dead 2 game modes are currently supported.
  * ========================================================================
  *
- * This program is free software; you can redistribute it and/or modify it.
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, version 3.0, as published by the
+ * Free Software Foundation.
+ * 
+ * Unlike standard timers from timers.inc (which are tied to real server time), these timers are fully 
+ * synchronized with gameplay and the entity I/O system: they automatically pause during game pauses, 
+ * slow down during server tickrate drops or lag, and remain idle when the server is empty. 
+ * This is ideal for synchronizing game events, animations, and logic with the map's I/O system, 
+ * as well as for debugging short repeating timers.
  *
+ * In addition, this timer handler provides several extra features not found in standard timers:
+ * - pause and resume the timer;
+ * - get the remaining time until it fires;
+ * - get or set a new interval;
+ * - add or subtract time from the interval;
+ * - forcibly shift the fire time;
+ * - get or change flags;
+ * - get or overwrite the passed value;
+ * - check the timer for validity;
+ * - get the creation time of the timer.
+ * 
+ * All of these work properly with DataPack and any custom data.
+ * 
+ * Flags and intervals:
+ * - All standard flags and carrying the timer over to the next map are supported.
+ * - Added custom lifecycle flags:
+ * - TIMER_FLAG_NO_ROUNDCHANGE deletes the timer on the round_end event
+ * - TIMER_FLAG_NO_MAPTRANSIT deletes the timer on the map_transition event
+ * - TIMER_FLAG_NO_FINALEWIN deletes the timer on the finale_win event
+ * - TIMER_FLAG_ROUND_ONLY deletes the timer on any of the events listed above
+ * - The default minimum fire interval is 0.033s (can be lowered to 0.01s in the source code if needed), which is faster than the standard 0.1s minimum.
+ * 
+ * Easy integration:
+ * Usage is designed to be as close as possible to the standard SourceMod API. To migrate an existing 
+ * plugin to l4d_rtimers, simply replace CreateTimer with RTimerCreate, CreateDataTimer with RTimerDataCreate,
+ * and KillTimer with RTimerKill. A detailed description of each function is provided in skvtools_rtimers.inc 
+ * (a methodmap is also implemented), and a test plugin with examples is included.
+ * (I easily migrated over 80 of my own plugins (around 470 timers!) to this system using simple 
+ * search-and-replace — the entire process took less than 30 minutes)
+ * 
+ * Support and compatibility:
+ * - Added a syntax highlighting file for Notepad++ to the archive.
+ * - All Left 4 Dead and Left 4 Dead 2 game modes are supported (other games have not been tested).
+ * - Supports SourceMod 1.13 (7304+) - thanks to @Localia (https://forums.alliedmods.net/member.php?u=304569) 
+ * and @Dragokas (https://forums.alliedmods.net/member.php?u=282667).
+ * - Supports safe deletion via CloseHandle, delete, or RTimerKill.
+ * - The plugin is fully compatible with version 2.0 and does not require recompiling dependent plugins.
 **/
 
 #pragma semicolon 1
