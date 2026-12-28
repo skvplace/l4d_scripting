@@ -4,8 +4,31 @@
  * Manage the respawn of players.
  * ========================================================================
  *
- * This program is free software; you can redistribute it and/or modify it.
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, version 3.0, as published by the
+ * Free Software Foundation.
  *
+ * This is a plugin that controls the respawn of survivors (except for final events).
+ * It completely removes "info_survivor_rescue" and creates an alternative controlled 
+ * respawn method that looks similar to the default one, where opening the door before 
+ * respawning does not cancel it.
+ * 
+ * Default console commands:
+ * "rescue_range" - rescue is activated if a survivor is within this distance from 
+ * the rescue room
+ * "rescue_yell_interval" - interval at which a survivor calls for help
+ * "rescue_min_dead_time" - time in seconds during which a survivor must be dead 
+ * before being rescued
+ * 
+ * Additional console commands:
+ * "rescue_mode" - mode of operation of rescue rooms: 0 - rescue is disabled, 
+ * 1 - the rescue room is active only once, 2 - rescue is active many times
+ * "rescue_door_opening" - enables or disables automatic door opening when a survivor approaches
+ * "rescue_door_opening_distance" - sets the distance at which the door will automatically open
+ * "rescue_during_panic" - when a panic event occurs (similar to the default action in the game), 
+ * deactivates all respawn points (including active ones) for the specified time in seconds, 
+ * unless "rescue_mode = 0" was previously set. It also reactivates all respawn points after 
+ * the specified time has elapsed. Disabled when set to 0.
 **/
 
 #pragma semicolon 1
