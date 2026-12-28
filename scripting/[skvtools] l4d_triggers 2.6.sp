@@ -17,7 +17,7 @@
  * This was the main reason for creating this plugin. Additionally, stock trigger volumes cannot be rotated.
  * 
  * This plugin ignores bot spawns, supports complex brush shapes (such as C-shaped triggers, 
- * thanks to [url=https://forums.alliedmods.net/member.php?u=149879]@gvazdas[/url]) as well 
+ * thanks to @gvazdas (url=https://forums.alliedmods.net/member.php?u=149879) as well 
  * as custom rotated boxes on all axes (m_angRotation), and emulates standard stock trigger 
  * behavior—including m_iEntireTeam (0, 2, 3) checks, m_flWait cooldowns, m_bDisabled states, 
  * allowincap and allowghost parameters, and entity filters (filter_activator_team, 
