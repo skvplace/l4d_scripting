@@ -4,8 +4,44 @@
  * Creates and manages survivorid - the survivor's identifier
  * ========================================================================
  *
- * This program is free software; you can redistribute it and/or modify it.
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, version 3.0, as published by the
+ * Free Software Foundation.
  *
+ * Using a client index in *Left 4 Dead* (L4D) and *Left 4 Dead 2* (L4D2) is highly 
+ * unreliable, as the index can change during a round. An alternative is the userid, 
+ * which provides a much more stable reference; however, if a player is replaced by 
+ * a bot, most data—with the exception of the userid — is transferred to the bot. 
+ * Furthermore, the range of possible userid values ​​is quite large, necessitating the 
+ * use of custom functions to map them into a smaller array. In both scenarios, 
+ * any plugin relying on these identifiers must track every transition or change. 
+ * I followed this approach myself for a long time, until I realized that I was 
+ * repeatedly performing the same tasks. I decided to optimize this process, which 
+ * led to the creation of this plugin.
+ *
+ * How it works: A survivorid is essentially an array slot that stores a player's userid. 
+ * The game defines team 2 as the "survivor" team; the plugin allocates an array slot 
+ * for each player on this team. It automatically monitors player connections, 
+ * disconnections, and team changes.
+ * 
+ * Consider a simple example: suppose you want to grant an item (such as a medkit) to a 
+ * player after a certain delay. By using a survivorid instead of a client index, you 
+ * ensure that the item will be received by either the player or the bot—even if the 
+ * player leaves the game or disconnects before the item is granted—because their assigned 
+ * array slot will simply be transferred to the bot. That’s all :)
+ * 
+ * This method only works effectively within a single round. When the map changes, all 
+ * players disconnect and then reconnect with the same userid values; however, bots are 
+ * re-created with entirely new userid values. I’ve tried various ways to carry over 
+ * survivorid data across map changes, but I haven’t found a 100% reliable solution — 
+ * especially when the player count is increased, which leads to duplicated character 
+ * models, personalities, and other data. Perhaps someone else might have an idea on how 
+ * to handle this.
+ * 
+ * I’ve named the functions to be intuitively similar to the stock API—for example, 
+ * GetSurvivorUserId mirrors GetClientUserId, and GetSurvivorOfUserId mirrors GetClientOfUserId 
+ * — to make them easy to use. Additionally, as of version 1.7, I’ve included a methodmap. 
+ * You can view all available functions in skvtools_survivorid.inc.
 **/
 
 #pragma semicolon 1
