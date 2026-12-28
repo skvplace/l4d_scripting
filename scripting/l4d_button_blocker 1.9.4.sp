@@ -4,8 +4,35 @@
  * Blocking objects that trigger a panic event.
  * ========================================================================
  *
- * This program is free software; you can redistribute it and/or modify it.
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, version 3.0, as published by the
+ * Free Software Foundation.
  *
+ * This plugin blocks objects that trigger a panic event (buttons, doors, triggers, gas cans, and others) 
+ * until survivors are nearby; once they approach, the object unlocks and can be used according to 
+ * the map's script.
+ * 
+ * The process is fully automated and has been tested on my dedicated server across all Left 4 Dead maps 
+ * and Left 4 Dead 2 ports included in the game's campaign list, as well as on several other custom maps.
+ *
+ * Although the automatic search algorithm identifies the correct objects in the vast majority of cases 
+ * (out of the 16 campaigns I tested, only "c1m3_mall_l4d" had a blocking point that wasn't ideal), 
+ * similar issues might occur in untested custom maps. To address such cases—and to allow for the manual 
+ * blocking of additional objects—I added a feature to block or unlock specific objects via the 
+ * blocked_buttons.cfg file. In this file, you can disable the blocking of an object using its hammerid 
+ * or manually block any object belonging to supported classes using its hammerid. 
+ * The attached file contains several examples; using them is optional, and they can be deleted without 
+ * affecting the plugin's operation.
+ *
+ * All blocked objects are output to the server console, displaying the object's hammerid, classname, 
+ * and targetname. You can use this information to unblock them.
+ * 
+ * Supports the following classes:
+ * - func_button
+ * - prop_door_rotating
+ * - trigger
+ * - prop_physics
+ * - func_breakable
 **/
 
 #pragma semicolon 1
