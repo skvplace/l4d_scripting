@@ -4,8 +4,50 @@
  * Teleportation of belated survivors.
  * ========================================================================
  *
- * This program is free software; you can redistribute it and/or modify it.
+ * This program is free software; you can redistribute it and/or modify it under
+ * the terms of the GNU General Public License, version 3.0, as published by the
+ * Free Software Foundation.
  *
+ * This plugin teleports late players to elevators, shelters, and rescue vehicles. 
+ * Other incapacitated players die.
+ * 
+ * Teleportation of lagging players is activated in the following cases:
+ * - when pressing the elevator button
+ * - when closing the shelter door
+ * - when entering the rescue vehicle
+ * 
+ * Teleportation is activated when the minimum number of players, as defined by the 
+ * corresponding variable, is reached. A countdown timer is started, after which the 
+ * players are transported and the elevator is started or the safe room door is closed. 
+ * If the number of players falls below this variable or all players are present, 
+ * teleportation is cancelled.
+ * The plugin can teleport lagging bots with a configurable search distance and check interval.
+ * 
+ * Starting with version 2.8, new functions have been added to the plugin:
+ * 
+ * "ts_teleport_bot_countdown 0" - the ability to remove the countdown for bots 
+ * (move them immediately), if only bots remain outside (not counting incapacitated players), 
+ * by default the countdown is enabled (value 1)
+ * "ts_teleport_bot_help" - if a player is incapacitated or hanging on a ledge, the 
+ * nearest free bot will move to the player after this number of seconds; 0 - disabled.
+ * "ts_teleport_bot_threat" - if the player is under attack, the nearest free bot will 
+ * move to the player after this number of seconds; 0 - disabled.
+ * "ts_teleport_bot_threat_distance" - if bots are further than this distance when 
+ * under attack or when help is needed, they will be moved.
+ * "ts_teleport_plugin_enabled" - allowing you to enable and disable the plugin. 
+ * Changes take effect after restarting the map.
+ * "ts_teleport_gamemode_supported" - allowing the plugin to be enabled based on game 
+ * modes by listing them. Default values: "coop, realism, mutation, survival". 
+ * Changes take effect after restarting the map.
+ * 
+ * The plugin automatically searches for all required dependencies and will work on all 
+ * standard maps, including expansions. An exception will be made for maps with an unusual 
+ * ending, such as in the "Sacrifice" campaign.
+ * "ts_teleport_countdown_escape_vehicle" - after this number of seconds, the vehicle will 
+ * leave the location.
+ * Starting with version 3.8, bots can teleport to active respawn locations (new convar 
+ * ts_teleport_bot_rescue) and to players who have been attacked by a boomer 
+ * (controlled by the existing convar ts_teleport_bot_threat).
 **/
 
 #pragma semicolon 1
