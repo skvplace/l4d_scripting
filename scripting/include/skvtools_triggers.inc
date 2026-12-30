@@ -5,7 +5,7 @@
 
 #define _skvtools_triggers_included
 
-#define TRIGGERS_VERSION                 "2.6"
+#define TRIGGERS_VERSION                 "2.7"
 
 methodmap TriggerHook
 {
@@ -60,6 +60,21 @@ methodmap TriggerHook
 	{
 		return GetTriggerTouchPos(view_as<int>(this), pos);
 	}
+	
+	/**
+     * Checks whether the player is within the trigger volume.
+     * Works with any trigger entity on the map, even if it has no active 
+     * HookSingleTriggerOutput hooks.
+     *
+     * @param client        The client index.
+     * @param trigger       The trigger entity index.
+     *
+     * @return              True if the client is inside the trigger, false otherwise.
+     */
+    public bool InTrigger(int client)
+    {
+        return IsClientInTrigger(client, view_as<int>(this));
+    }
 }
 
 /**
@@ -102,3 +117,15 @@ native bool UnhookSingleTriggerOutput(int entity, char[] output, EntityOutput ca
  * @error               Invalid Entity index.
  */
 native bool GetTriggerTouchPos(int entity, float pos[3]);
+
+/**
+ * Checks whether a client is currently inside a trigger volume.
+ * Works with any trigger entity on the map, even if it has no active 
+ * HookSingleTriggerOutput hooks.
+ *
+ * @param client        Client index.
+ * @param trigger       Trigger entity index.
+ *
+ * @return              True if the client is inside the trigger, false otherwise.
+ */
+native bool IsClientInTrigger(int client, int trigger);
