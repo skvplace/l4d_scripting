@@ -19,7 +19,7 @@
  * This was the main reason for creating this plugin. Additionally, stock trigger volumes cannot be rotated.
  * 
  * This plugin ignores bot spawns, supports complex brush shapes (such as C-shaped triggers, 
- * thanks to @gvazdas (forums.alliedmods.net/member.php?u=149879) as well 
+ * thanks to @gvazdas (https://forums.alliedmods.net/member.php?u=149879) as well 
  * as custom rotated boxes on all axes (m_angRotation), and emulates standard stock trigger 
  * behavior—including m_iEntireTeam (0, 2, 3) checks, m_flWait cooldowns, m_bDisabled states, 
  * allowincap and allowghost parameters, and entity filters (filter_activator_team, 
@@ -39,29 +39,44 @@
  * - OnEntireTeamStartTouch
  * - OnEntireTeamEndTouch
  * 
- * Usage is as close as possible to the standard SourceMod API, utilizing the stock EntityOutput 
- * typesettwo functions for hooking — HookSingleTriggerOutput and UnhookSingleTriggerOutput — and one 
- * function for retrieving the coordinates of a touch event, GetTriggerTouchPos.
+ * Usage is as close as possible to the standard SourceMod API: it utilizes the built-in EntityOutput 
+ * functions HookSingleTriggerOutput and UnhookSingleTriggerOutput (for intercepting events).
+ * Also available are the function GetTriggerTouchPos, designed to retrieve the coordinates of a 
+ * touch event, and the function IsClientInTrigger, which checks whether a client is currently inside 
+ * any trigger volume on the map (does not require an active HookSingleTriggerOutput hook; supports 
+ * rotated boxes and complex brush shapes).
  **/
 
-#pragma semicolon 1
-#pragma newdecls required
-#include <sourcemod>
-#include <sdktools>
+#pragma 	semicolon 1
+#include 	<sourcemod>
+#include 	<sdktools>
 
-#include <skvtools_triggers>
+#pragma 	newdecls required
+#include 	<skvtools_triggers>
 
 public Plugin myinfo = 
 {
 	name 		= "[skvtools] l4d_triggers",
 	author 		= "Skv",
 	description = "Creates an alternative handler for trigger outputs.",
-	version 	= "2.6",
+	version 	= "2.7",
 	url 		= "https://forums.alliedmods.net/showthread.php?p=2847702#post2847702"
 }
 
-#define 	MIN_TRIGGER_INTERVAL	0.01 // 0.033
+#define 	MIN_TRIGGER_INTERVAL	0.01
 #define 	MAX_HOOKS 				512
+
+enum 		OutputID
+{			
+			OutputName_None = 0,
+			OutputName_OnTrigger,
+			OutputName_OnStartTouch,
+			OutputName_OnStartTouchAll,
+			OutputName_OnEndTouch,
+			OutputName_OnEndTouchAll,
+			OutputName_OnEntireTeamStartTouch,
+			OutputName_OnEntireTeamEndTouch
+};
 
 int 		g_iHookID				[MAX_HOOKS + 1];
 OutputID 	g_iOutputID				[MAX_HOOKS + 1];
@@ -83,18 +98,6 @@ float 		g_flTriggerTouchPos		[MAX_TRIGGERS + 1][3];
 #define 	MAX_ACTIVATORS 			MAXPLAYERS
 int 		g_iActivator			[MAX_TRIGGERS + 1][MAX_ACTIVATORS + 1];
 
-enum 		OutputID
-{			
-			OutputName_None = 0,
-			OutputName_OnTrigger,
-			OutputName_OnStartTouch,
-			OutputName_OnStartTouchAll,
-			OutputName_OnEndTouch,
-			OutputName_OnEndTouchAll,
-			OutputName_OnEntireTeamStartTouch,
-			OutputName_OnEntireTeamEndTouch
-};
-
 public APLRes AskPluginLoad2(Handle hPlugin, bool late, char[] error, int err_max)
 {
 	if (GetEngineVersion() != Engine_Left4Dead && GetEngineVersion() != Engine_Left4Dead2)
@@ -106,6 +109,7 @@ public APLRes AskPluginLoad2(Handle hPlugin, bool late, char[] error, int err_ma
 	CreateNative("HookSingleTriggerOutput", 	native_HookTriggerOutput);
 	CreateNative("UnhookSingleTriggerOutput", 	native_UnhookTriggerOutput);
 	CreateNative("GetTriggerTouchPos", 			native_GetTriggerTouchPos);
+	CreateNative("IsClientInTrigger", 			native_IsClientInTrigger);
 	
 	return APLRes_Success;
 }
@@ -478,64 +482,16 @@ bool OnThink_TriggerID(int triggerid)
 		return true;
 	}
 	
-	float trigger_pos[3], trigger_ang[3], boxMins[3], boxMaxs[3];
+	float trigger_pos[3], trigger_ang[3], effMins[3], effMaxs[3];
 	
 	GetEntPropVector(iTrigger, Prop_Data, "m_vecAbsOrigin", trigger_pos);
-	GetEntPropVector(iTrigger, Prop_Send, "m_angRotation", trigger_ang);
+	GetEntPropVector(iTrigger, Prop_Data, "m_angAbsRotation", trigger_ang);
 	
-	GetEntPropVector(iTrigger, Prop_Data, "m_vecMins", boxMins);
-	GetEntPropVector(iTrigger, Prop_Data, "m_vecMaxs", boxMaxs);
+	GetEntPropVector(iTrigger, Prop_Data, "m_vecMins", effMins);
+	GetEntPropVector(iTrigger, Prop_Data, "m_vecMaxs", effMaxs);
 	
-	// Gemini (Google AI)
-	// === ПРОВЕРКА НА ВЫРОВНЕННОСТЬ ПО ОСЯМ (AABB: 0, 90, 180, 270 ГРАДУСОВ) ===
-	bool bIsAABB = false;
-	float effMins[3], effMaxs[3];
-	effMins = boxMins;
-	effMaxs = boxMaxs;
-
-	if (FloatAbs(trigger_ang[0]) < 0.01 && FloatAbs(trigger_ang[2]) < 0.01)
-	{
-		float flRoundedYaw = float(RoundToNearest(trigger_ang[1]));
-		if (FloatAbs(trigger_ang[1] - flRoundedYaw) < 0.01)
-		{
-			int iYaw = RoundToNearest(flRoundedYaw) % 360;
-			if (iYaw < 0)
-			{
-				iYaw += 360;
-			}
-
-			if (iYaw == 0)
-			{
-				bIsAABB = true;
-			}
-			else if (iYaw == 180)
-			{
-				bIsAABB = true;
-				effMins[0] = -boxMaxs[0];
-				effMaxs[0] = -boxMins[0];
-				effMins[1] = -boxMaxs[1];
-				effMaxs[1] = -boxMins[1];
-			}
-			else if (iYaw == 90)
-			{
-				bIsAABB = true;
-				effMins[0] = -boxMaxs[1];
-				effMaxs[0] = -boxMins[1];
-				effMins[1] = boxMins[0];
-				effMaxs[1] = boxMaxs[0];
-			}
-			else if (iYaw == 270)
-			{
-				bIsAABB = true;
-				effMins[0] = boxMins[1];
-				effMaxs[0] = boxMaxs[1];
-				effMins[1] = -boxMaxs[0];
-				effMaxs[1] = -boxMins[0];
-			}
-		}
-	}
-	// ===
-	
+	bool bIsAABB = IsAABB(trigger_ang, effMins, effMaxs);
+		
 	int iActivator;
 	int iInTriggerCount;
 	int iInTriggerCountOld;
@@ -999,6 +955,99 @@ void InTrigger_RemoveAll()
 			g_iActivator[id][i] = 0;
 		}
 	}
+}
+
+any native_IsClientInTrigger(Handle hPlugin, int numParams)
+{
+	int iClient = GetNativeCell(1);
+	if (!IsValidClient(iClient))
+	{
+		return false;
+	}
+	
+	int iTrigger = GetNativeCell(2);
+	if (!IsEntityValid(iTrigger))
+	{
+		return false;
+	}
+	
+	if (InTrigger_Is(iClient, iTrigger))
+	{
+		return true;
+	}
+	
+	float trigger_pos[3], trigger_ang[3], effMins[3], effMaxs[3];
+	
+	GetEntPropVector(iTrigger, Prop_Data, "m_vecAbsOrigin", trigger_pos);
+	GetEntPropVector(iTrigger, Prop_Data, "m_angAbsRotation", trigger_ang);
+	
+	GetEntPropVector(iTrigger, Prop_Data, "m_vecMins", effMins);
+	GetEntPropVector(iTrigger, Prop_Data, "m_vecMaxs", effMaxs);
+	
+	bool bIsAABB = IsAABB(trigger_ang, effMins, effMaxs);
+	
+	float vecTouchPos[3];
+	
+	char sModel[MAX_NAME_LENGTH];
+	GetEntPropString(iTrigger, Prop_Data, "m_ModelName", sModel, sizeof(sModel));
+	
+	bool bHasBrushModel = (sModel[0] == '*');
+	
+	return IsClientInTriggerOrigin(iClient, iTrigger, trigger_pos, trigger_ang, effMins, effMaxs, vecTouchPos, bIsAABB, bHasBrushModel);
+}
+
+// Gemini (Google AI)
+// === ПРОВЕРКА НА ВЫРОВНЕННОСТЬ ПО ОСЯМ (AABB: 0, 90, 180, 270 ГРАДУСОВ) ===
+bool IsAABB(const float trigger_ang[3], float effMins[3], float effMaxs[3])
+{
+	bool bIsAABB = false;
+	float boxMins[3], boxMaxs[3];
+	boxMins = effMins;
+	boxMaxs = effMaxs;
+	
+	if (FloatAbs(trigger_ang[0]) < 0.01 && FloatAbs(trigger_ang[2]) < 0.01)
+	{
+		float flRoundedYaw = float(RoundToNearest(trigger_ang[1]));
+		if (FloatAbs(trigger_ang[1] - flRoundedYaw) < 0.01)
+		{
+			int iYaw = RoundToNearest(flRoundedYaw) % 360;
+			if (iYaw < 0)
+			{
+				iYaw += 360;
+			}
+
+			if (iYaw == 0)
+			{
+				bIsAABB = true;
+			}
+			else if (iYaw == 180)
+			{
+				bIsAABB = true;
+				effMins[0] = -boxMaxs[0];
+				effMaxs[0] = -boxMins[0];
+				effMins[1] = -boxMaxs[1];
+				effMaxs[1] = -boxMins[1];
+			}
+			else if (iYaw == 90)
+			{
+				bIsAABB = true;
+				effMins[0] = -boxMaxs[1];
+				effMaxs[0] = -boxMins[1];
+				effMins[1] = boxMins[0];
+				effMaxs[1] = boxMaxs[0];
+			}
+			else if (iYaw == 270)
+			{
+				bIsAABB = true;
+				effMins[0] = boxMins[1];
+				effMaxs[0] = boxMaxs[1];
+				effMins[1] = -boxMaxs[0];
+				effMaxs[1] = -boxMins[0];
+			}
+		}
+	}
+	
+	return bIsAABB;
 }
 
 // Gemini (Google AI)
