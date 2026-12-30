@@ -41,7 +41,7 @@ Return:
             <Overload retVal="native bool" descr="
 Params:
     entity                  The trigger entity index.
-    pos                     Vector buffer to store the touch coordinates..
+    pos                     Vector buffer to store the touch coordinates.
 Notes:
     Retrieves the last touch world coordinates of a trigger.
 Error:
@@ -51,5 +51,21 @@ Return:
 ">
                 <Param name="int entity"/>
                 <Param name="float pos[3]"/>
+            </Overload>
+        </KeyWord>
+        <KeyWord name="IsClientInTrigger" func="yes">
+            <Overload retVal="native bool" descr="
+Params:
+    entity                  The client index.
+    trigger                 The trigger entity index.
+Notes:
+    Checks whether the player is within the trigger volume. 
+    Works with any trigger entity on the map, even if it has no active
+    HookSingleTriggerOutput hooks.
+Return:
+    True if the client is inside the trigger, false otherwise.
+">
+                <Param name="int client"/>
+                <Param name="int trigger"/>
             </Overload>
         </KeyWord>
