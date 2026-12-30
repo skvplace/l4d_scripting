@@ -43,8 +43,8 @@
  * functions HookSingleTriggerOutput and UnhookSingleTriggerOutput (for intercepting events).
  * Also available are the function GetTriggerTouchPos, designed to retrieve the coordinates of a 
  * touch event, and the function IsClientInTrigger, which checks whether a client is currently inside 
- * any trigger volume on the map (does not require an active HookSingleTriggerOutput hook; supports 
- * rotated boxes and complex brush shapes).
+ * any trigger volume on the map and retrieves the coordinates of the contact point (does not require 
+ * an active HookSingleTriggerOutput hook; supports rotated boxes and complex brush shapes).
  **/
 
 #pragma 	semicolon 1
@@ -93,7 +93,7 @@ float 		g_flNextThinkTime;
 #define 	MAX_TRIGGERS 			512
 int 		g_iTriggerRef			[MAX_TRIGGERS + 1];
 float 		g_flTriggerNextTime		[MAX_TRIGGERS + 1];
-float 		g_flTriggerTouchPos		[MAX_TRIGGERS + 1][3];
+float 		g_vecTriggerTouchPos	[MAX_TRIGGERS + 1][3];
 
 #define 	MAX_ACTIVATORS 			MAXPLAYERS
 int 		g_iActivator			[MAX_TRIGGERS + 1][MAX_ACTIVATORS + 1];
@@ -116,11 +116,11 @@ public APLRes AskPluginLoad2(Handle hPlugin, bool late, char[] error, int err_ma
 
 public void OnNotifyPluginUnloaded(Handle plugin)
 {
-	for (int id = 1; id <= MAX_HOOKS; id++)
+	for (int iD = 1; iD <= MAX_HOOKS; iD++)
 	{
-		if (g_iHookID[id] && g_hPlugin[id] == plugin)
+		if (g_iHookID[iD] && g_hPlugin[iD] == plugin)
 		{
-			Hook_RemoveID(id);
+			Hook_RemoveID(iD);
 		}
 	}
 }
@@ -251,13 +251,13 @@ any native_GetTriggerTouchPos(Handle hPlugin, int numParams)
 		return false;
 	}
 
-	int id = TriggerData_Get(EntIndexToEntRef(iTrigger));
-	if (!id)
+	int iD = TriggerData_Get(EntIndexToEntRef(iTrigger));
+	if (!iD)
 	{
 		return false;
 	}
 
-	SetNativeArray(2, g_flTriggerTouchPos[id], 3);
+	SetNativeArray(2, g_vecTriggerTouchPos[iD], 3);
 	return true;
 }
 
@@ -321,8 +321,8 @@ void TriggerData_RemoveAll()
 
 int Hook_Create(OutputID outputid, int iRef, Function func, Handle hPlugin, bool bOnce)
 {
-	int id = Hook_GetID(outputid, iRef, func, hPlugin);
-	if (id)
+	int iD = Hook_GetID(outputid, iRef, func, hPlugin);
+	if (iD)
 	{
 		return 0;
 	}
@@ -364,26 +364,26 @@ int Hook_GetID(OutputID outputid, int iRef, Function func, Handle hPlugin)
 
 bool Hook_Remove(OutputID outputid, int iRef, Function func, Handle hPlugin)
 {
-	int id = Hook_GetID(outputid, iRef, func, hPlugin);
-	if (!id)
+	int iD = Hook_GetID(outputid, iRef, func, hPlugin);
+	if (!iD)
 	{
 		return false;
 	}
 	
-	Hook_RemoveID(id);
+	Hook_RemoveID(iD);
 	
 	return true;
 }
 
 void HooksScanToClear(int iRef)
 {
-	for (int id = 1; id <= MAX_HOOKS; id++)
+	for (int iD = 1; iD <= MAX_HOOKS; iD++)
 	{
-		if (g_iHookID[id])
+		if (g_iHookID[iD])
 		{
-			if (g_iRef[id] == iRef)
+			if (g_iRef[iD] == iRef)
 			{
-				Hook_RemoveID(id);
+				Hook_RemoveID(iD);
 			}
 		}
 	}
@@ -391,11 +391,11 @@ void HooksScanToClear(int iRef)
 
 bool TriggerData_HasHook(int iRef)
 {
-	for (int id = 1; id <= MAX_HOOKS; id++)
+	for (int i = 1; i <= MAX_HOOKS; i++)
 	{
-		if (g_iHookID[id])
+		if (g_iHookID[i])
 		{
-			if (g_iRef[id] == iRef)
+			if (g_iRef[i] == iRef)
 			{
 				return true;
 			}
@@ -405,15 +405,15 @@ bool TriggerData_HasHook(int iRef)
 	return false;
 }
 
-void Hook_RemoveID(int id)
+void Hook_RemoveID(int iD)
 {
-	g_iHookID		[id] = 0;
+	g_iHookID		[iD] = 0;
 	
-	g_iOutputID		[id] = OutputName_None;
-	g_iRef			[id] = 0;
-	g_func			[id] = INVALID_FUNCTION;
-	g_hPlugin		[id] = null;
-	g_bOnce			[id] = false;
+	g_iOutputID		[iD] = OutputName_None;
+	g_iRef			[iD] = 0;
+	g_func			[iD] = INVALID_FUNCTION;
+	g_hPlugin		[iD] = null;
+	g_bOnce			[iD] = false;
 }
 
 void HookId_RemoveAll()
@@ -447,17 +447,17 @@ public void OnGameFrame()
 	
 	int count = 0;
 	
-	for (int i = 1; i <= MAX_TRIGGERS; i++)
+	for (int iD = 1; iD <= MAX_TRIGGERS; iD ++)
 	{
-		if (g_iTriggerRef[i] != 0)
+		if (g_iTriggerRef[iD] != 0)
 		{
-			if (TriggerData_HasHook(g_iTriggerRef[i]) && OnThink_TriggerID(i))
+			if (TriggerData_HasHook(g_iTriggerRef[iD]) && OnThink_TriggerID(iD))
 			{
 				count++;
 			}
 			else
 			{
-				TriggerData_Remove(i);
+				TriggerData_Remove(iD);
 			}
 		}
 	}
@@ -549,7 +549,7 @@ bool OnThink_TriggerID(int triggerid)
 	{
 		if (IsValidClientEntireTeam(i, iEntireTeam, bAllowIncap, bAllowGhost) && PassTriggerFilter(i, iFilter) && IsClientInTriggerOrigin(i, iTrigger, trigger_pos, trigger_ang, effMins, effMaxs, vecTouchPos, bIsAABB, bHasBrushModel))
 		{
-			g_flTriggerTouchPos[triggerid] = vecTouchPos;
+			g_vecTriggerTouchPos[triggerid] = vecTouchPos;
 			
 			iActivator = i;
 			
@@ -882,15 +882,15 @@ void InTrigger_Add(int iActivator, int iTrigger)
 		return;
 	}
 	
-	int id = TriggerData_Get(EntIndexToEntRef(iTrigger));
-	if (!id)
+	int iD = TriggerData_Get(EntIndexToEntRef(iTrigger));
+	if (!iD)
 	{
 		return;
 	}
 	
 	for (int i = 1; i <= MAX_ACTIVATORS; i++)
 	{
-		if (g_iActivator[id][i] == iActivator)
+		if (g_iActivator[iD][i] == iActivator)
 		{
 			return;
 		}
@@ -898,9 +898,9 @@ void InTrigger_Add(int iActivator, int iTrigger)
 	
 	for (int i = 1; i <= MAX_ACTIVATORS; i++)
 	{
-		if (!g_iActivator[id][i])
+		if (!g_iActivator[iD][i])
 		{
-			g_iActivator[id][i] = iActivator;
+			g_iActivator[iD][i] = iActivator;
 			
 			break;
 		}
@@ -909,33 +909,33 @@ void InTrigger_Add(int iActivator, int iTrigger)
 
 void InTrigger_Remove(int iActivator, int iTrigger)
 {
-	int id = TriggerData_Get(EntIndexToEntRef(iTrigger));
-	if (!id)
+	int iD = TriggerData_Get(EntIndexToEntRef(iTrigger));
+	if (!iD)
 	{
 		return;
 	}
 		
 	for (int i = 1; i <= MAX_ACTIVATORS; i++)
 	{
-		if (g_iActivator[id][i] == iActivator)
+		if (g_iActivator[iD][i] == iActivator)
 		{
-			g_iActivator[id][i] = 0;
+			g_iActivator[iD][i] = 0;
 		}
 	}
 }
 
 bool InTrigger_Is(int iActivator, int iTrigger)
 {
-	int id = TriggerData_Get(EntIndexToEntRef(iTrigger));
+	int iD = TriggerData_Get(EntIndexToEntRef(iTrigger));
 	
-	if (!id)
+	if (!iD)
 	{
 		return false;
 	}
 		
 	for (int i = 1; i <= MAX_ACTIVATORS; i++)
 	{
-		if (g_iActivator[id][i] == iActivator)
+		if (g_iActivator[iD][i] == iActivator)
 		{
 			return true;
 		}
@@ -946,13 +946,13 @@ bool InTrigger_Is(int iActivator, int iTrigger)
 
 void InTrigger_RemoveAll()
 {
-	for (int id = 1; id <= MAX_TRIGGERS; id ++)
+	for (int iD = 1; iD <= MAX_TRIGGERS; iD ++)
 	{
-		g_iTriggerRef[id] = 0;
+		g_iTriggerRef[iD] = 0;
 		
 		for (int i = 1; i <= MAX_ACTIVATORS; i++)
 		{
-			g_iActivator[id][i] = 0;
+			g_iActivator[iD][i] = 0;
 		}
 	}
 }
@@ -971,8 +971,26 @@ any native_IsClientInTrigger(Handle hPlugin, int numParams)
 		return false;
 	}
 	
+	bool bHasPosParam = (numParams >= 3 && !IsNativeParamNullVector(3));
+
 	if (InTrigger_Is(iClient, iTrigger))
 	{
+		if (bHasPosParam)
+		{
+			int iD = TriggerData_Get(EntIndexToEntRef(iTrigger));
+			if (iD)
+			{
+				SetNativeArray(3, g_vecTriggerTouchPos[iD], 3);
+			}
+			else
+			{
+				float vecClientPos[3];
+				GetClientAbsOrigin(iClient, vecClientPos);
+				
+				SetNativeArray(3, vecClientPos, 3);
+			}
+		}
+		
 		return true;
 	}
 	
@@ -986,14 +1004,21 @@ any native_IsClientInTrigger(Handle hPlugin, int numParams)
 	
 	bool bIsAABB = IsAABB(trigger_ang, effMins, effMaxs);
 	
-	float vecTouchPos[3];
-	
 	char sModel[MAX_NAME_LENGTH];
 	GetEntPropString(iTrigger, Prop_Data, "m_ModelName", sModel, sizeof(sModel));
 	
 	bool bHasBrushModel = (sModel[0] == '*');
 	
-	return IsClientInTriggerOrigin(iClient, iTrigger, trigger_pos, trigger_ang, effMins, effMaxs, vecTouchPos, bIsAABB, bHasBrushModel);
+	float vecTouchPos[3];
+	
+	bool bResult = IsClientInTriggerOrigin(iClient, iTrigger, trigger_pos, trigger_ang, effMins, effMaxs, vecTouchPos, bIsAABB, bHasBrushModel);
+	
+	if (bResult && bHasPosParam)
+	{
+		SetNativeArray(3, vecTouchPos, 3);
+	}
+	
+	return bResult;
 }
 
 // Gemini (Google AI)
