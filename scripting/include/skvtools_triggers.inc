@@ -62,18 +62,18 @@ methodmap TriggerHook
 	}
 	
 	/**
-     * Checks whether the player is within the trigger volume.
-     * Works with any trigger entity on the map, even if it has no active 
-     * HookSingleTriggerOutput hooks.
+     * Checks whether a client is currently inside a trigger volume.
+     * Works with any trigger entity on the map, even if it has no active HookSingleTriggerOutput hooks.
      *
-     * @param client        The client index.
-     * @param trigger       The trigger entity index.
+     * @param client        Client index.
+     * @param trigger       Trigger entity index.
+     * @param pos           Optional vector buffer to store the touch/origin coordinates if inside.
      *
      * @return              True if the client is inside the trigger, false otherwise.
      */
-    public bool InTrigger(int client)
+    public bool InTrigger(int client, float pos[3] = NULL_VECTOR)
     {
-        return IsClientInTrigger(client, view_as<int>(this));
+        return IsClientInTrigger(client, view_as<int>(this), pos);
     }
 }
 
@@ -120,12 +120,12 @@ native bool GetTriggerTouchPos(int entity, float pos[3]);
 
 /**
  * Checks whether a client is currently inside a trigger volume.
- * Works with any trigger entity on the map, even if it has no active 
- * HookSingleTriggerOutput hooks.
+ * Works with any trigger entity on the map, even if it has no active HookSingleTriggerOutput hooks.
  *
  * @param client        Client index.
  * @param trigger       Trigger entity index.
+ * @param pos           Optional vector buffer to store the touch/origin coordinates if inside.
  *
  * @return              True if the client is inside the trigger, false otherwise.
  */
-native bool IsClientInTrigger(int client, int trigger);
+native bool IsClientInTrigger(int client, int trigger, float pos[3] = NULL_VECTOR);
