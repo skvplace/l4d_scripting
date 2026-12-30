@@ -58,6 +58,8 @@ Return:
 Params:
     entity                  The client index.
     trigger                 The trigger entity index.
+    pos                     Optional vector buffer to store the touch/origin 
+                            coordinates if inside.
 Notes:
     Checks whether the player is within the trigger volume. 
     Works with any trigger entity on the map, even if it has no active
@@ -67,5 +69,6 @@ Return:
 ">
                 <Param name="int client"/>
                 <Param name="int trigger"/>
+                <Param name="float pos[3] = NULL_VECTOR"/>
             </Overload>
         </KeyWord>
