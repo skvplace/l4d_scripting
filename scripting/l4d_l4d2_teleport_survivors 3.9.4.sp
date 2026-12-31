@@ -66,7 +66,7 @@ public Plugin myinfo =
 	name 		= "[L4D] Teleport survivors",
 	author 		= "Skv",
 	description = "Teleports belated survivors to elevators, shelters, and rescue vehicles",
-	version 	= "3.9.3",
+	version 	= "3.9.4",
 	url 		= "https://forums.alliedmods.net/showthread.php?p=2841063#post2841063"
 }
 
@@ -120,6 +120,7 @@ bool 	gb_eventhook;
 
 float 	gf_teleport_bot_interval;
 float 	gf_teleport_bot_threat_distance;
+float 	gf_teleport_bot_threat_distance_max;
 
 int 	gi_teleport_countdown;
 int 	gi_countdown_escape_vehile;
@@ -374,10 +375,11 @@ public void OnGameplayStart(int stage)
 	gf_teleport_bot_interval = GetConVarFloat(gc_teleport_bot_interval);
 	if (gf_teleport_bot_interval >= 1.0)
 	{
-		RTimerCreate(gf_teleport_bot_interval, SearchFarBots, _, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+		RTimerCreate(gf_teleport_bot_interval, SearchFarBots, _, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 	}
 	
 	gf_teleport_bot_threat_distance = GetConVarFloat(gc_teleport_bot_threat_distance);
+	GetConVarBounds(gc_teleport_bot_threat_distance, ConVarBound_Upper, gf_teleport_bot_threat_distance_max);
 	
 	int entity;
 	
@@ -473,7 +475,7 @@ void OnUseLocked(const char[] output, int button, int client, float delay)
 	
 	DataPack pack;
 	
-	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 	
 	WritePackCell(pack, EntIndexToEntRef(trigger));
 	WritePackCell(pack, countdown);
@@ -515,7 +517,7 @@ void OnStartTouch_SafeRoom(const char[] output, int trigger, int client, float d
 	
 	DataPack pack;
 	
-	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 	
 	WritePackCell(pack, EntIndexToEntRef(trigger));
 	WritePackCell(pack, countdown);
@@ -634,7 +636,7 @@ void OnFullyClosed(char [] output, int safedoor, int client, float delay)
 	
 	DataPack pack;
 	
-	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 	
 	WritePackCell(pack, EntIndexToEntRef(trigger));
 	WritePackCell(pack, countdown);
@@ -734,7 +736,7 @@ void OnStartTouch_Escape(const char[] output, int trigger, int client, float del
 	
 	DataPack pack;
 	
-	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_OnTrigger = RTimerDataCreate(2.0, OnTrigger, pack, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 	
 	WritePackCell(pack, EntIndexToEntRef(trigger));
 	WritePackCell(pack, countdown);
@@ -775,7 +777,7 @@ void OnEnable_Escape(const char[] output, int entity, int activator, float delay
 			
 			gi_countdown_escape_vehile = GetConVarInt(gc_teleport_countdown_escape_vehile);
 		
-			gt_EscapeVehicle_Countdown = RTimerCreate(time, EscapeVehicle_Countdown, trigger, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+			gt_EscapeVehicle_Countdown = RTimerCreate(time, EscapeVehicle_Countdown, trigger, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 		}
 	}
 }
@@ -807,7 +809,7 @@ Action EscapeVehicle_Countdown(Handle timer, int owner)
 				{
 					RTimerKill(gt_Force_PlayerSuicide[survivorid]);
 					
-					gt_Force_PlayerSuicide[survivorid] = RTimerCreate(5.0, Force_PlayerSuicide, survivorid, TIMER_FLAG_NO_ROUNDCHANGE);
+					gt_Force_PlayerSuicide[survivorid] = RTimerCreate(5.0, Force_PlayerSuicide, survivorid, TIMER_FLAG_ROUND_ONLY);
 				}
 			}
 			else if (!IsFakeClient(i))
@@ -825,7 +827,7 @@ Action EscapeVehicle_Countdown(Handle timer, int owner)
 			{
 				if (!RTimerIsValid(gt_Force_PlayerSuicide[i]))
 				{
-					gt_Force_PlayerSuicide[i] = RTimerCreate(5.0, Force_PlayerSuicide, i, TIMER_FLAG_NO_ROUNDCHANGE);
+					gt_Force_PlayerSuicide[i] = RTimerCreate(5.0, Force_PlayerSuicide, i, TIMER_FLAG_ROUND_ONLY);
 				}
 			}
 		}
@@ -1193,7 +1195,7 @@ Action OnTrigger(Handle timer, DataPack pack)
 	
 	gi_teleport_countdown = countdown + 1;
 	
-	gt_Teleport = RTimerCreate(1.0, Teleport, EntIndexToEntRef(trigger), TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_Teleport = RTimerCreate(1.0, Teleport, EntIndexToEntRef(trigger), TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 	
 	return Plugin_Continue;
 }
@@ -1665,7 +1667,7 @@ Action Teleport(Handle timer, int ref)
 				
 				if (timer == null)
 				{
-					gt_Teleport = RTimerCreate(1.0, Teleport, ref, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+					gt_Teleport = RTimerCreate(1.0, Teleport, ref, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 				}
 				
 				return Plugin_Continue;
@@ -1688,7 +1690,7 @@ Action Teleport(Handle timer, int ref)
 				
 				if (timer == null)
 				{
-					gt_Teleport = RTimerCreate(1.0, Teleport, ref, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+					gt_Teleport = RTimerCreate(1.0, Teleport, ref, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 				}
 				
 				return Plugin_Continue;
@@ -2468,7 +2470,7 @@ void Event_player_attacked(Handle event, const char[] name, bool dontBroadcast)
 		if (!IsValidClientTeam3Alive(attacker)) {return;}
 	}
 	
-	gt_TimerThreat[survivorid] = RTimerCreate(delay, TeleportBotToSurvivor, survivorid, TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_TimerThreat[survivorid] = RTimerCreate(delay, TeleportBotToSurvivor, survivorid, TIMER_FLAG_ROUND_ONLY);
 }
 
 void Event_survivor_call_for_help(Handle event, const char[] name, bool dontBroadcast)
@@ -2501,7 +2503,7 @@ void Event_survivor_call_for_help(Handle event, const char[] name, bool dontBroa
 		return;
 	}
 		
-	gt_TimerRescue[survivorid] = RTimerCreate(delay, TeleportBotToRescue, EntIndexToEntRef(entity), TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_TimerRescue[survivorid] = RTimerCreate(delay, TeleportBotToRescue, EntIndexToEntRef(entity), TIMER_FLAG_ROUND_ONLY);
 }
 
 void Event_survivor_rescued(Handle event, const char[] name, bool dontBroadcast)
@@ -2630,7 +2632,7 @@ void Event_player_hurt(Handle event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	
-	gt_TimerThreat[survivorid] = RTimerCreate(delay, TeleportBotToSurvivor, survivorid, TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_TimerThreat[survivorid] = RTimerCreate(delay, TeleportBotToSurvivor, survivorid, TIMER_FLAG_ROUND_ONLY);
 }
 
 void Event_player_need_help(Handle event, const char[] name, bool dontBroadcast)
@@ -2657,7 +2659,7 @@ void Event_player_need_help(Handle event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	
-	gt_TimerThreat[survivorid] = RTimerCreate(delay, TeleportBotToSurvivor, survivorid, TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_TimerThreat[survivorid] = RTimerCreate(delay, TeleportBotToSurvivor, survivorid, TIMER_FLAG_ROUND_ONLY);
 }
 
 void Event_revive_success(Handle event, const char[] name, bool dontBroadcast)
@@ -2716,13 +2718,13 @@ void TeleportBotToSurvivor(Handle timer, int survivorid)
 		TeleportClient(bot, pos_client);
 		
 		DataPack pack;
-		RTimerDataCreate(0.5, ForceFreeSurvivors, pack, TIMER_FLAG_NO_ROUNDCHANGE);
+		RTimerDataCreate(0.5, ForceFreeSurvivors, pack, TIMER_FLAG_ROUND_ONLY);
 			
 		WritePackCell(pack, survivorid);
 		WritePackCell(pack, GetClientSurvivorId(bot));
 	}
 	
-	gt_BotHelps[survivorid] = RTimerCreate(1.0, BotHelps, survivorid, TIMER_REPEAT | TIMER_FLAG_NO_ROUNDCHANGE);
+	gt_BotHelps[survivorid] = RTimerCreate(1.0, BotHelps, survivorid, TIMER_REPEAT | TIMER_FLAG_ROUND_ONLY);
 }
 
 Action BotHelps(Handle timer, int survivorid)
@@ -2778,7 +2780,7 @@ Action BotHelps(Handle timer, int survivorid)
 			TeleportClient(bot, pos_client);
 			
 			DataPack pack;
-			RTimerDataCreate(0.5, ForceFreeSurvivors, pack, TIMER_FLAG_NO_ROUNDCHANGE);
+			RTimerDataCreate(0.5, ForceFreeSurvivors, pack, TIMER_FLAG_ROUND_ONLY);
 			
 			WritePackCell(pack, survivorid);
 			WritePackCell(pack, GetClientSurvivorId(bot));
@@ -2951,7 +2953,11 @@ int GetNearBot(int entity)
 			
 			if (distance <= gf_teleport_bot_threat_distance && IsSameFloor(pos_i[2], pos_entity[2], 100.0))
 			{
-				return 0;
+				return false;
+			}
+			else if (distance > gf_teleport_bot_threat_distance_max)
+			{
+				continue;
 			}
 			
 			if (!gi_help_target[GetClientSurvivorId(i)])
@@ -2987,32 +2993,25 @@ bool IsAllHumansInside(int entity)
 		}
 	}
 	
-	bool bot;
-	
+	int result;
+		
 	for (int client = 1; client <= MaxClients; client ++)
 	{
 		if (IsValidClientTeleport(client))
 		{
 			if (!IsFakeClient(client)) 
 			{
-				if (!IsClientInTrigger(client, entity))
+				result ++;
+				
+				if (IsClientInTrigger(client, entity))
 				{
-					return false;
+					result --;
 				}
-			}
-			else
-			{
-				bot = true;
 			}
 		}
 	}
 	
-	if (!bot)
-	{
-		return false;
-	}
-	
-	return true;
+	return (result == 0);
 }
 
 bool HelpState_Set(int client, int bot)
@@ -3101,7 +3100,7 @@ void TeleportClient(int client, float pos_teleport[3])
 	SetEntPropFloat(client, Prop_Send, "m_flFallVelocity", 0.0);
 	SetEntityMoveType(client, MOVETYPE_CUSTOM);
 		
-	RTimerCreate(0.2, ForceClentMoveType, GetClientSurvivorId(client), TIMER_FLAG_NO_ROUNDCHANGE);
+	RTimerCreate(0.2, ForceClentMoveType, GetClientSurvivorId(client), TIMER_FLAG_ROUND_ONLY);
 	
 	float vec[3];
 	TeleportEntity(client, pos_teleport, vec, vec);
