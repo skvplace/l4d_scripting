@@ -51,7 +51,7 @@ public Plugin myinfo =
 	name 		= "[L4D/L4D2] Button Blocker",
 	author 		= "Skv",
 	description = "Blocking objects that trigger a panic event",
-	version 	= "1.9.4",
+	version 	= "1.9.5",
 	url 		= "https://forums.alliedmods.net/showthread.php?p=2846695#post2846695"
 }
 
@@ -725,13 +725,11 @@ bool LockEntity(int iEntity)
 	{
 		if (strlen(sName))
 		{
-			SetEntProp(iEntity, Prop_Data, "m_iMaxHealth", 50000);
 			InputTarget(sName, "SetHealth", "50000");
 		}
 		else
 		{
-			SetEntProp(iEntity, Prop_Data, "m_iMaxHealth", 50000);
-			SetEntityHealth(iEntity, 50000);
+			InputEntity(iEntity, "SetHealth", "50000");
 		}
 	}
 	else if (!strcmp(sClassname, "prop_door_rotating"))
@@ -889,7 +887,7 @@ Action OnTrigger(Handle timer, int ref)
 		{
 			if (iEntity == GetEntPropEnt(i, Prop_Data, "m_hOwnerEntity"))
 			{
-				AcceptEntityInput(i, "Kill");
+				InputKill(i);
 				break;
 			}
 		}
@@ -904,7 +902,7 @@ Action OnTrigger(Handle timer, int ref)
 		}
 		else
 		{
-			SetEntityHealth(iEntity, 1);
+			InputEntity(iEntity, "SetHealth", "1");
 		}
 	}
 	else if (!strcmp(sClassname, "prop_door_rotating"))
@@ -974,12 +972,8 @@ int Blocker_Spawn(int trigger)
 	FormatEx(sBlockerName, sizeof(sBlockerName), "%s_%d", NAME_BLOCKER, iBlocker);
 	DispatchKeyValue(iBlocker, "targetname", sBlockerName);
 	
-	char temp[PLATFORM_MAX_PATH];
-	Format(temp, sizeof(temp), "OnKilled %s:Kill::0.0:-1", sBlockerName);
+	InputEntityTarget(trigger, "OnKilled", sBlockerName, "Kill");
 	
-	SetVariantString(temp);
-	AcceptEntityInput(trigger, "AddOutput");
-		
 	DispatchKeyValueVector(iBlocker, "origin", vecPosSpawn);
 	DispatchKeyValueVector(iBlocker, "mins", vecMins);
 	DispatchKeyValueVector(iBlocker, "maxs", vecMaxs);
@@ -1418,6 +1412,127 @@ void InputTarget(char [] targetname, char [] input, char [] value = "", float de
 	AcceptEntityInput(entity, "Kill");
 }
 
+/**
+ * Посылает на сущность действие от другой сущности
+ *
+ * entity 			- сущность для передачи последовательности действий
+ * output 			- название действия на сущность
+ * targetname 		- имя другой сущности на которую хотим подействовать
+ * input 			- название действия на другую сущность
+ * value 			- значение действия (например 1, если на свет передается brightness 1)
+ * time_start 		- кол-во секунд, через которое запускается действие на другую сущность
+ * time_life 		- кол-во секунд, через которое удаляется другая сущность, если 0 - то не удаляется
+*/
+void InputEntityTarget(int entity, char[] output, char[] targetname, char[] input, char[] value = "", float time_start = 0.0, float time_life = -1.0)
+{
+	if (!IsEntityValid(entity))
+	{
+		return;
+	}
+	
+	char temp[PLATFORM_MAX_PATH];
+	Format(temp, sizeof(temp), "%s %s:%s:%s:%f:-1", output, targetname, input, value, time_start);
+	
+	SetVariantString(temp);
+	AcceptEntityInput(entity, "AddOutput");
+	
+	if (time_life < 0.0)
+	{
+		return;
+	}
+	
+	Format(temp, sizeof(temp), "%s %s:Kill::%f:-1", output, targetname, time_start + time_life);
+	
+	SetVariantString(temp);
+	AcceptEntityInput(entity, "AddOutput");
+}
+
+/**
+ * Посылает на сущность действие с регулируемым интервалом
+ *
+ * entity 			- сущность для передачи последовательности действий
+ * input 			- название действия
+ * value 			- значение действия (например 1, если на свет передается brightness 1)
+ * time_start 		- кол-во секунд, через которое запускается действие
+ * time_life 		- кол-во секунд, через которое удаляется сущность, если 0 - то не удаляется
+*/
+void InputEntity(int entity, char[] input, char[] value = "", float time_start = 0.0, float time_life = 0.0)
+{
+	if (!IsEntityValid(entity))
+	{
+		return;
+	}
+		
+	if (!strcmp(input, "Kill") && time_life >= 0)
+	{
+		InputKill(entity, time_life);
+	}
+	else
+	{
+		if (strlen(value) < 1 && time_start == 0.0 && time_life == 0)
+		{
+			AcceptEntityInput(entity, input);
+		}
+		else
+		{
+			char temp[PLATFORM_MAX_PATH];
+			Format(temp, sizeof(temp), "OnUser1 !self:%s:%s:%f:-1", input, value, time_start);
+				
+			SetVariantString(temp);
+			AcceptEntityInput(entity, "AddOutput");
+			AcceptEntityInput(entity, "FireUser1");
+		
+			if (time_life > 0)
+			{
+				InputKill(entity, time_start + time_life);
+			}
+		}
+	}	
+}
+
+/**
+ * Удаляет сущность через интервал НЕ УДАЛЯЮТСЯ СУЩНОСТИ МЕНЬШЕ ЧЕМ MaxClients
+ *
+ * entity 			- сущность, которая удаляется
+ * time 			- кол-во секунд, через которое удаляется
+*/
+void InputKill(int entity, float time = 0.0)
+{
+	if (!IsEntityValid(entity) || (entity >= 0 && entity <= MaxClients)) {return;}
+	
+	if (time == 0.0)
+	{
+		if (HasEntProp(entity, Prop_Data, "m_pParent"))
+		{
+			if (IsEntityValid(GetEntPropEnt(entity, Prop_Data, "m_pParent")))
+			{
+				AcceptEntityInput(entity, "ClearParent");
+			}
+		}
+		
+		AcceptEntityInput(entity, "Kill");
+	}
+	else if (time > 0.0)
+	{
+		static char temp[PLATFORM_MAX_PATH];
+		
+		if (HasEntProp(entity, Prop_Data, "m_pParent"))
+		{
+			if (IsEntityValid(GetEntPropEnt(entity, Prop_Data, "m_pParent")))
+			{
+				Format(temp, sizeof(temp), "OnUser4 !self:ClearParent::%f:-1", time);
+				SetVariantString(temp);
+				AcceptEntityInput(entity, "AddOutput");
+			}
+		}
+		
+		Format(temp, sizeof(temp), "OnUser4 !self:Kill::%f:-1", time);
+		SetVariantString(temp);
+		AcceptEntityInput(entity, "AddOutput");
+	
+		AcceptEntityInput(entity, "FireUser4");
+	}
+}
 
 /**
  * Проверяет клиента команды 2
